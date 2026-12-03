@@ -5,8 +5,12 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleAccessController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\SalesMonitoringController;
+use App\Http\Controllers\SalesTransmittalController;
 use App\Http\Controllers\UserAccountController;
+use App\Http\Controllers\WeeklyDepositController;
 use Illuminate\Support\Facades\Route;
+
 
 Route::get('/', fn () => redirect()->route('login'));
 
@@ -34,7 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('audit', [AuditLogController::class, 'index'])
             ->middleware('module:audit-logs,view')
             ->name('audit');
-            
+
         Route::get('audit/export', [AuditLogController::class, 'export'])
             ->middleware('module:audit-logs,view')
             ->name('audit.export');
@@ -73,6 +77,77 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->middleware('module:module-access,edit')
             ->name('update');
     });
+
+    // Sales Monitoring
+    Route::prefix('sales-monitoring')->name('sales-monitoring.')->group(function () {
+        Route::get('/', [SalesMonitoringController::class, 'index'])
+            ->middleware('module:sales-monitoring,view')
+            ->name('index');
+
+        Route::get('/details', [SalesMonitoringController::class, 'details'])
+            ->middleware('module:sales-monitoring,view')
+            ->name('details');
+
+        Route::post('/post', [SalesMonitoringController::class, 'post'])
+            ->middleware('module:sales-monitoring,create')
+            ->name('post');
+
+        Route::post('/receive', [SalesMonitoringController::class, 'receive'])
+            ->middleware('module:sales-monitoring,edit')
+            ->name('receive');
+
+        Route::get('/file/{file}', [SalesMonitoringController::class, 'file'])
+            ->whereNumber('file')
+            ->middleware('module:sales-monitoring,view')
+            ->name('file');
+    });
+
+    // Sales Transmittal
+    Route::prefix('sales-transmittal')->name('sales-transmittal.')->group(function () {
+        Route::get('/', [SalesTransmittalController::class, 'index'])
+            ->middleware('module:sales-transmittal,view')
+            ->name('index');
+
+        Route::post('/', [SalesTransmittalController::class, 'store'])
+            ->middleware('module:sales-transmittal,create')
+            ->name('store');
+
+        Route::post('/{id}/receive', [SalesTransmittalController::class, 'receive'])
+            ->whereNumber('id')
+            ->middleware('module:sales-transmittal,edit')
+            ->name('receive');
+
+        Route::get('/file/{file}', [SalesTransmittalController::class, 'file'])
+            ->whereNumber('file')
+            ->middleware('module:sales-transmittal,view')
+            ->name('file');
+    });
+
+    Route::middleware(['auth', 'verified'])
+    ->prefix('weekly-deposit')
+    ->name('weekly-deposit.')
+    ->group(function () {
+        Route::get('/', [WeeklyDepositController::class, 'index'])
+            ->name('index')->middleware('module:week-deposit,view');
+
+        Route::get('/trips', [WeeklyDepositController::class, 'trips'])
+            ->name('trips')->middleware('module:week-deposit,create');
+
+        Route::post('/', [WeeklyDepositController::class, 'store'])
+            ->name('store')->middleware('module:week-deposit,create');
+
+        // keep these AFTER /trips
+        Route::get('/{id}', [WeeklyDepositController::class, 'show'])
+            ->whereNumber('id')->name('show')->middleware('module:week-deposit,view');
+
+        Route::get('/{id}/file/{name}', [WeeklyDepositController::class, 'file'])
+            ->whereNumber('id')->name('file')->middleware('module:week-deposit,view');
+
+        // "Mark as Closed" (the controller also checks for Accounting / Treasury)
+        Route::post('/{id}/close', [WeeklyDepositController::class, 'close'])
+            ->whereNumber('id')->name('close')->middleware('module:week-deposit,edit');
+    });
+
 });
 
 require __DIR__.'/auth.php';

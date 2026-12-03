@@ -2,61 +2,232 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ===== Paste at the END of resources/css/app.css ===== */
+/* ===== resources/css/app.css ===== */
+/* Synology DSM / File Station look. Two themes only:
+   light (default) · dark (DSM blue desktop with translucent deep-navy windows) */
 
-:root, [data-theme="blue"] {
-  color-scheme: dark;
-  --bg: linear-gradient(135deg, #172554 0%, #1e40af 50%, #0284c7 100%);
-  --card: rgba(255,255,255,.10);   --card-border: rgba(255,255,255,.20);
-  --shadow: 0 20px 25px -5px rgba(23,37,84,.25);
-  --text: #ffffff;                 --muted: rgba(224,242,254,.75);   --accent: #bae6fd;
-  --input-bg: rgba(255,255,255,.07); --input-border: rgba(255,255,255,.20);
-  --input-hover: rgba(255,255,255,.40); --input-focus-bg: rgba(255,255,255,.12); --ring: rgba(186,230,253,.15);
-  --btn-bg: #ffffff; --btn-text: #172554; --btn-hover: #f0f9ff;
-  --bubble: rgba(255,255,255,.10); --nav-bg: rgba(23,37,84,.90);
-  --hover: rgba(255,255,255,.10);  --grid: rgba(255,255,255,.12);
+/* ---------- LIGHT ---------- */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: linear-gradient(135deg, #eef3f9 0%, #dbe6f3 60%, #c7d9ee 100%);
+  --page-text: #1f3b5e;                /* text sitting directly on the wallpaper */
+
+  /* window / card */
+  --card: #ffffff;                     --card-border: #c3cedc;
+  --card-head: linear-gradient(#ffffff, #eaeff6);
+  --shadow: 0 4px 16px rgba(30,64,120,.18), 0 0 0 1px rgba(30,64,120,.08);
+  --text: #1e293b;                     --muted: #6b7a8f;      --accent: #1f5c9e;
+  --title: #1f5c9e;
+
+  /* inputs */
+  --input-bg: #ffffff;                 --input-border: #b5c0cf;
+  --input-hover: #8fa3bd;              --input-focus-bg: #ffffff;  --ring: rgba(31,92,158,.22);
+
+  /* toolbar buttons */
+  --btn-bg: linear-gradient(#ffffff, #e9eef5);  --btn-border: #b5c0cf;  --btn-text: #2b3a4d;
+  --btn-hover: linear-gradient(#ffffff, #dbe6f3);
+  /* primary button (solid DSM blue) */
+  --pri-bg: linear-gradient(#3a82cc, #246db8);  --pri-border: #1d5a9c;  --pri-text: #ffffff;
+  --pri-hover: linear-gradient(#4b90d8, #2c78c4);
+
+  /* sidebar / top bar */
+  --nav-bg: linear-gradient(#2a4568, #1b3150);  --nav-text: #ffffff;
+  --nav-border: rgba(0,0,0,.25);
+
+  /* sidebar active + table */
+  --side-active-bg: #2a5f93;   --side-active-text: #ffffff;
+  --th-bg: #f3f6fa;            --row-hover: #eaf2fb;   --row-border: #e3e8ef;
+  --hover: rgba(31,92,158,.08);
+  --bubble: rgba(31,92,158,.10);    --grid: rgba(15,31,75,.10);
+
+  /* angled-line background */
+  --facet-a: rgba(31,92,158,.07);      /* lighter facet */
+  --facet-b: rgba(15,31,75,.07);       /* darker facet */
+  --facet-line: rgba(15,31,75,.25);    /* edge line */
 }
 
-[data-theme="light"] {
-  color-scheme: light;
-  --bg: linear-gradient(135deg, #f8fafc 0%, #eef4fb 55%, #dbeafe 100%);
-  --card: rgba(255,255,255,.75);   --card-border: rgba(203,213,225,.80);
-  --shadow: 0 10px 30px -10px rgba(30,64,175,.18);
-  --text: #0f1f4b;                 --muted: #475569;                 --accent: #1f7ac9;
-  --input-bg: #ffffff;             --input-border: #cbd5e1;
-  --input-hover: #94a3b8;          --input-focus-bg: #ffffff;        --ring: rgba(56,189,248,.25);
-  --btn-bg: #1f7ac9; --btn-text: #ffffff; --btn-hover: #1b6db5;
-  --bubble: rgba(147,197,253,.25); --nav-bg: rgba(255,255,255,.85);
-  --hover: rgba(30,64,175,.08);    --grid: rgba(15,31,75,.10);
+/* ---------- DARK: still the DSM blue desktop, windows/taskbar go translucent deep navy ---------- */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: radial-gradient(ellipse at 30% 20%, #2f66a6 0%, #234f86 45%, #17335c 100%);
+  --page-text: #ffffff;
+
+  /* translucent windows: raise the alpha (.62 -> .8) for less see-through, lower (.45) for more */
+  --card: rgba(31, 43, 61, .62);       --card-border: rgba(110, 140, 185, .35);
+  --card-head: linear-gradient(rgba(42, 58, 82, .60), rgba(34, 49, 72, .60));
+  --shadow: 0 8px 26px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.4);
+  --text: #ffffff;                     --muted: #a8b8d0;      --accent: #6db3f2;
+  --title: #8cc4f7;
+
+  --input-bg: rgba(23, 34, 47, .55);   --input-border: rgba(110, 140, 185, .40);
+  --input-hover: #5a7396;              --input-focus-bg: rgba(26, 39, 54, .75);  --ring: rgba(109,179,242,.22);
+
+  --btn-bg: linear-gradient(#34475f, #2a3b52);  --btn-border: #46607f;  --btn-text: #e4ecf7;
+  --btn-hover: linear-gradient(#3d5270, #314660);
+  --pri-bg: linear-gradient(#3a82cc, #246db8);  --pri-border: #1d5a9c;  --pri-text: #ffffff;
+  --pri-hover: linear-gradient(#4b90d8, #2c78c4);
+
+  --nav-bg: linear-gradient(#1a2d4a, #101f36);  --nav-text: #ffffff;
+  --nav-border: rgba(0,0,0,.5);
+
+  --side-active-bg: #2d68a3;   --side-active-text: #ffffff;
+  --th-bg: rgba(36, 51, 73, .55);      --row-hover: rgba(70, 105, 155, .30);
+  --row-border: rgba(110, 140, 185, .20);
+  --hover: rgba(255,255,255,.08);
+  --bubble: rgba(255,255,255,.08);  --grid: rgba(255,255,255,.12);
+
+  /* angled-line background */
+  --facet-a: rgba(255,255,255,.06);
+  --facet-b: rgba(2,6,23,.22);
+  --facet-line: rgba(2,6,23,.50);
 }
 
 @layer components {
-  .theme-page { background: var(--bg); color: var(--text); }
-  .glass { background: var(--card); border: 1px solid var(--card-border); box-shadow: var(--shadow);
-           -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-  .t-nav { background: var(--nav-bg); border-bottom: 1px solid var(--card-border);
-           -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); }
-  /* Solid white dropdown in every theme; variables are overridden so text stays readable */
-  .t-dropdown {
-    background: #ffffff;
-    border: 1px solid #cbd5e1;
-    --text: #0f1f4b;
-    --muted: #475569;
-    --hover: rgba(30,64,175,.08);
+  body, .theme-page { background: var(--bg); background-attachment: fixed; color: var(--page-text); }
+
+  /* Rounded font (Nunito, loaded in app.blade.php) + smooth rendering everywhere.
+     Set here (not only inline on <body>) so .theme-page and form controls can't override it. */
+  html, body, .theme-page, button, input, select, textarea {
+    font-family: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
+  html, body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---- Angled-line background (replaces the circles) ---- */
+  .bg-facets {
+    position: fixed; inset: 0; z-index: 0;
+    pointer-events: none; overflow: hidden;
+    filter: drop-shadow(0 0 1.5px var(--facet-line));   /* thin shadowed edge, like the reference */
+  }
+  .bg-facets::before,
+  .bg-facets::after { content: ""; position: absolute; inset: 0; }
+  .bg-facets::before {                                  /* top-right triangle */
+    background: var(--facet-a);
+    clip-path: polygon(38% 0, 100% 0, 85% 30%);
+  }
+  .bg-facets::after {                                   /* large lower-right facet */
+    background: var(--facet-b);
+    clip-path: polygon(100% 0, 85% 30%, 50% 100%, 100% 100%);
+  }
+
+  /* ---- Window (replaces the frosted glass card) ---- */
+  .glass, .dsm-window {
+    background: var(--card); color: var(--text);
+    border: 1px solid var(--card-border); border-radius: 4px;
+    box-shadow: var(--shadow); overflow: hidden;
+    /* blur what is behind the translucent window so text stays readable */
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+  }
+  .dsm-titlebar {
+    background: var(--card-head); border-bottom: 1px solid var(--card-border);
+    padding: .55rem 1rem; text-align: center;
+    font-weight: 700; font-size: .95rem; color: var(--title);
+  }
+  .dsm-body { padding: 1rem; }
+
+  /* ---- Top bar ---- */
+  .t-nav {
+    background: var(--nav-bg); color: var(--nav-text);
+    border-bottom: 1px solid var(--nav-border);
+    box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
+  .t-nav .t-text, .t-nav .t-muted { color: var(--nav-text); }
+  .t-nav .t-muted { opacity: .75; }
+
+  /* Solid white dropdown in every theme */
+  .t-dropdown {
+    background: #ffffff; border: 1px solid #b5c0cf; border-radius: 3px;
+    box-shadow: 0 6px 16px rgba(10,25,50,.3);
+    --text: #1e293b; --muted: #6b7a8f; --hover: rgba(31,92,158,.10);
+  }
+
+  /* ---- Text helpers ---- */
   .t-text { color: var(--text); }
   .t-muted { color: var(--muted); }
   .t-accent { color: var(--accent); }
-  .t-accent:hover { color: var(--text); }
+  .t-accent:hover { color: var(--title); text-decoration: underline; }
+  .t-title { color: var(--title); font-weight: 700; }
   .t-ring { border-color: var(--accent); }
   .t-divider { border-color: var(--card-border); }
   .t-bubble { background: var(--bubble); }
-  .t-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text); transition: all .15s; }
-  .t-input::placeholder { color: var(--muted); opacity: .6; }
+  .on-desktop { color: var(--page-text); }            /* headings placed directly on the wallpaper */
+
+  /* ---- Inputs (DSM: square-ish, 1px grey border, blue focus) ---- */
+  .t-input { background: var(--input-bg); border: 1px solid var(--input-border); color: var(--text);
+             border-radius: 3px; transition: all .15s; }
+  .t-input::placeholder { color: var(--muted); opacity: .8; }
   .t-input:hover { border-color: var(--input-hover); }
-  .t-input:focus { outline: none; border-color: var(--accent); background: var(--input-focus-bg); box-shadow: 0 0 0 4px var(--ring); }
-  .t-btn { background: var(--btn-bg); color: var(--btn-text); transition: all .15s; }
-  .t-btn:hover { background: var(--btn-hover); }
+  .t-input:focus { outline: none; border-color: var(--accent); background: var(--input-focus-bg);
+                   box-shadow: 0 0 0 3px var(--ring); }
+  /* dropdown option lists stay readable in every theme */
+  .t-input option { color: #0f172a; background: #ffffff; }
+
+  /* ---- Buttons ---- */
+  .t-btn {                                            /* primary: solid DSM blue */
+    background: var(--pri-bg); color: var(--pri-text);
+    border: 1px solid var(--pri-border); border-radius: 3px;
+    font-weight: 600; transition: all .15s;
+  }
+  .t-btn:hover { background: var(--pri-hover); }
+  .dsm-btn {                                          /* toolbar button */
+    background: var(--btn-bg); color: var(--btn-text);
+    border: 1px solid var(--btn-border); border-radius: 3px;
+    padding: .3rem .85rem; font-size: .85rem; transition: all .15s;
+  }
+  .dsm-btn:hover { background: var(--btn-hover); }
+
+  /* ---- Toolbar / path bar ---- */
+  .dsm-toolbar { display: flex; gap: .5rem; align-items: center; padding: .5rem .75rem; }
+  .dsm-path { background: var(--input-bg); border: 1px solid var(--input-border);
+              border-radius: 3px; padding: .3rem .6rem; font-size: .85rem; color: var(--text); }
+
+  /* ---- File Station–style tree (inside a window) ---- */
+  .dsm-side { border-right: 1px solid var(--card-border); padding: .5rem; font-size: .85rem; }
+  .dsm-side-item { display: block; padding: .3rem .6rem; border-radius: 2px; color: var(--text); }
+  .dsm-side-item:hover { background: var(--hover); }
+  .dsm-side-item.active { background: var(--side-active-bg); color: var(--side-active-text); }
+
+  /* ---- Table ---- */
+  .dsm-table { width: 100%; border-collapse: collapse; font-size: .85rem; color: var(--text); }
+  .dsm-table th { background: var(--th-bg); color: var(--muted); font-weight: 500; text-align: left;
+                  padding: .4rem .75rem; border-bottom: 1px solid var(--card-border);
+                  border-right: 1px solid var(--row-border); }
+  .dsm-table td { padding: .4rem .75rem; border-bottom: 1px solid var(--row-border); }
+  .dsm-table tbody tr:hover { background: var(--row-hover); }
+  .dsm-table tr.selected td { background: var(--side-active-bg); color: #fff; }
+
+  /* ---- Status bar ---- */
+  .dsm-status { border-top: 1px solid var(--row-border); padding: .35rem .75rem;
+                font-size: .8rem; color: var(--accent); text-align: right; }
+
+  /* ================= APP SIDEBAR (layouts/navigation.blade.php) ================= */
+  .t-side {
+    background: var(--nav-bg);
+    color: var(--nav-text);
+    box-shadow: 2px 0 8px rgba(0,0,0,.30);
+  }
+  .t-side-link {
+    display: flex; align-items: center; gap: .75rem;
+    padding: .55rem .75rem; border-radius: 3px;
+    font-size: .875rem; font-weight: 600;
+    color: var(--nav-text); opacity: .85;
+    transition: background .15s, opacity .15s;
+  }
+  .t-side-link:hover { background: rgba(255,255,255,.12); opacity: 1; }
+  .t-side-link.active { background: var(--side-active-bg); color: var(--side-active-text); opacity: 1; }
+  .t-side-sub {
+    display: block; padding: .4rem .75rem; border-radius: 3px;
+    font-size: .8125rem; font-weight: 600;
+    color: var(--nav-text); opacity: .7;
+    transition: background .15s, opacity .15s;
+  }
+  .t-side-sub:hover { background: rgba(255,255,255,.10); opacity: 1; }
+  .t-side-sub.active { background: rgba(255,255,255,.16); opacity: 1; }
+
   /* show the right logo per theme */
   [data-theme="light"] .logo-blue { display: none; }
   :root:not([data-theme="light"]) .logo-light { display: none; }

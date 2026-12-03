@@ -8,12 +8,25 @@ use App\Services\Audit;
 use App\Services\DataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class UserAccountController extends Controller
 {
+    /**
+     * User types that must be linked to an AgentGroup, and which
+     * AgentGroup.category they may choose from.
+     * 5 = Ticketing, 6 = OIC (IDs from IWMS_UserTypes).
+     */
+    private const AGENT_LINKED_TYPES = [
+        5 => ['category' => 'Agent',    'label' => 'Agent'],
+        6 => ['category' => 'Terminal', 'label' => 'Terminal'],
+        7 => ['category' => 'Terminal', 'label' => 'Terminal'],
+    ];
+
     public function __construct(private DataService $data) {}
 
     public function index(Request $request): View
@@ -21,11 +34,24 @@ class UserAccountController extends Controller
         $q    = trim((string) $request->query('q', ''));
         $type = (int) $request->query('type', 0);
 
+        $users = $this->data->getUserAccounts($q, $type)->withQueryString();
+
+        // attach agent_group_id to each row, whatever columns DataService selected
+        $agentMap = DB::table('users')
+            ->whereIn('id', $users->pluck('id'))
+            ->pluck('agent_group_id', 'id');
+
+        $users->getCollection()->transform(function ($u) use ($agentMap) {
+            $u->agent_group_id = $agentMap[$u->id] ?? null;
+            return $u;
+        });
+
         return view('users.index', [
-            'users'     => $this->data->getUserAccounts($q, $type)->withQueryString(),
-            'userTypes' => $this->data->getUserTypes(),
-            'q'         => $q,
-            'type'      => $type,
+            'users'       => $users,
+            'userTypes'   => $this->data->getUserTypes(),
+            'agentGroups' => $this->agentGroupsByType(),
+            'q'           => $q,
+            'type'        => $type,
         ]);
     }
 
@@ -33,10 +59,12 @@ class UserAccountController extends Controller
     {
         set_time_limit(120);   // sending the email can be slow; the DB round trips are slow too
 
-        $d = $request->validate($this->rules(), $this->messages());
+        $d       = $request->validate($this->rules(), $this->messages());
+        $agentId = $this->agentIdFor($d);
+        $core    = Arr::except($d, ['agent_group_id']);   // DataService only sees the fields it already knows
 
         try {
-            $user = $this->data->createUserAccount($d, fn (User $u, string $plain) =>
+            $user = $this->data->createUserAccount($core, fn (User $u, string $plain) =>
                 Mail::to($u->email)->send(new UserCredentialsMail($u, $plain, userType: $this->typeName($u->usertype_id))));
         } catch (\Throwable $e) {
             report($e);
@@ -49,9 +77,12 @@ class UserAccountController extends Controller
             return back()->withInput()->with('error', 'The email could not be sent, so the account was not created. Check the mail settings and try again.');
         }
 
+        // link the account to its agent / terminal
+        $user->forceFill(['agent_group_id' => $agentId])->save();
+
         Audit::log('created',
             "Created user account {$user->name} <{$user->email}>. Temporary password emailed.",
-            $user, null, $this->snapshot($user->only(['name', 'email', 'usertype_id'])));
+            $user, null, $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id'])));
 
         return redirect()->route('users.index')
             ->with('success', "Account created. A temporary password was emailed to {$user->email}.");
@@ -59,13 +90,16 @@ class UserAccountController extends Controller
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $d = $request->validate($this->rules($user->id), $this->messages());
+        $d       = $request->validate($this->rules($user->id), $this->messages());
+        $agentId = $this->agentIdFor($d);
+        $core    = Arr::except($d, ['agent_group_id']);
 
-        $before = $this->snapshot($user->only(['name', 'email', 'usertype_id']));
+        $before = $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id']));
 
-        $this->data->updateUserAccount($user, $d);
+        $this->data->updateUserAccount($user, $core);
+        $user->forceFill(['agent_group_id' => $agentId])->save();
 
-        $after = $this->snapshot($user->only(['name', 'email', 'usertype_id']));
+        $after = $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id']));
 
         // keep only the fields that really changed, so the "What changed" popup stays clean
         $old = $new = [];
@@ -116,7 +150,7 @@ class UserAccountController extends Controller
             return back()->with('error', 'You cannot delete your own account.');
         }
 
-        $old  = $this->snapshot($user->only(['name', 'email', 'usertype_id']));   // read before the row is gone
+        $old  = $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id']));   // read before the row is gone
         $name = "{$user->name} <{$user->email}>";
 
         $this->data->deleteUserAccount($user);
@@ -127,8 +161,8 @@ class UserAccountController extends Controller
     }
 
     /**
-     * Log-friendly copy of the editable fields: the user type shows its name instead of the id.
-     * Only name, email and user_type are ever included (never the password).
+     * Log-friendly copy of the editable fields: the user type and agent show names instead of ids.
+     * Never includes the password.
      */
     private function snapshot(array $d): array
     {
@@ -136,6 +170,7 @@ class UserAccountController extends Controller
             'name'      => $d['name'] ?? null,
             'email'     => $d['email'] ?? null,
             'user_type' => $this->typeName($d['usertype_id'] ?? null),
+            'agent'     => $this->agentName($d['agent_group_id'] ?? null),
         ];
     }
 
@@ -148,10 +183,53 @@ class UserAccountController extends Controller
         return $this->data->getUserTypes()->firstWhere('ID', (int) $id)?->UserType ?? "#{$id}";
     }
 
+    private function agentName(int|string|null $id): ?string
+    {
+        if (! $id) {
+            return null;
+        }
+
+        return DB::table('AgentGroup')->where('ID', (int) $id)->value('AgentGroupName') ?? "#{$id}";
+    }
+
+    /** The agent id to store: only for user types that need one, otherwise null. */
+    private function agentIdFor(array $d): ?int
+    {
+        return isset(self::AGENT_LINKED_TYPES[(int) $d['usertype_id']])
+            ? (int) $d['agent_group_id']
+            : null;
+    }
+
+    /**
+     * Options for the Agent / Terminal select, keyed by user type id:
+     * [5 => ['label' => 'Agent', 'items' => [['id' => 143, 'name' => '...'], ...]], 6 => [...]]
+     */
+    private function agentGroupsByType(): array
+    {
+        $rows = DB::table('AgentGroup')
+            ->whereIn('category', array_column(self::AGENT_LINKED_TYPES, 'category'))
+            ->orderBy('AgentGroupName')
+            ->get(['ID', 'AgentGroupName', 'category']);
+
+        $out = [];
+        foreach (self::AGENT_LINKED_TYPES as $typeId => $cfg) {
+            $out[$typeId] = [
+                'label' => $cfg['label'],
+                'items' => $rows->where('category', $cfg['category'])
+                    ->map(fn ($r) => ['id' => (int) $r->ID, 'name' => $r->AgentGroupName])
+                    ->values()
+                    ->all(),
+            ];
+        }
+
+        return $out;
+    }
+
     /** The same email may have several accounts, but only one per user type. */
     private function rules(?int $ignoreId = null): array
     {
-        $typeId = request()->integer('usertype_id');
+        $typeId   = request()->integer('usertype_id');
+        $category = self::AGENT_LINKED_TYPES[$typeId]['category'] ?? null;
 
         return [
             'name'        => ['required', 'string', 'max:255'],
@@ -160,11 +238,20 @@ class UserAccountController extends Controller
                                   ->where(fn ($q) => $q->where('usertype_id', $typeId))
                                   ->ignore($ignoreId)],
             'usertype_id' => ['required', 'integer', Rule::exists('IWMS_UserTypes', 'ID')],
+
+            // required for Ticketing (Agent) and OIC (Terminal), and must be of the matching category
+            'agent_group_id' => $category
+                ? ['required', 'integer', Rule::exists('AgentGroup', 'ID')->where('category', $category)]
+                : ['nullable'],
         ];
     }
 
     private function messages(): array
     {
-        return ['email.unique' => 'This email already has an account with that user type. Pick a different user type or email.'];
+        return [
+            'email.unique'            => 'This email already has an account with that user type. Pick a different user type or email.',
+            'agent_group_id.required' => 'Choose the agent or terminal this account belongs to.',
+            'agent_group_id.exists'   => 'That choice is not valid for this user type.',
+        ];
     }
 }

@@ -17,7 +17,9 @@ class CheckModuleAccess
         abort_unless(
             Access::can($request->user(), $module, $action),
             403,
-            'You do not have access to this module.'
+            $action === 'view'
+                ? 'You do not have access to this module.'      // opening a page by link or URL
+                : "You don't have access to this action."       // create, edit, delete, receive, post...
         );
 
         return $next($request);

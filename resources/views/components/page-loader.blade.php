@@ -1,21 +1,21 @@
 {{-- resources/views/components/page-loader.blade.php  — add <x-page-loader /> once per layout --}}
+{{-- The spinner is the animated logo at public/images/iwspinner.gif --}}
 <div id="page-loader" role="status" aria-live="polite" aria-label="Loading"
      style="display:none;position:fixed;inset:0;z-index:9999;align-items:center;justify-content:center;
             background:rgba(15,23,42,.45);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)">
-    <div style="display:flex;flex-direction:column;align-items:center;gap:.75rem;padding:1.5rem 2.25rem;border-radius:1rem;
-                background:var(--card,rgba(255,255,255,.15));border:1px solid var(--card-border,rgba(255,255,255,.25));
-                color:var(--text,#fff);box-shadow:0 20px 40px rgba(0,0,0,.25)">
-        <div class="pl-spinner"></div>
-        <p id="page-loader-text" style="margin:0;font-size:.875rem;font-weight:600">Loading…</p>
+    {{-- no card behind the spinner: it floats directly on the dimmed page --}}
+    <div style="display:flex;flex-direction:column;align-items:center;gap:.5rem;background:transparent;color:#fff">
+        <img class="pl-spinner" src="{{ asset('images/iwspinner.gif') }}" alt="" width="156" height="156" decoding="async">
+        <p id="page-loader-text" style="margin:0;font-size:.875rem;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.6)">Loading…</p>
     </div>
 </div>
 
 <style>
-    .pl-spinner { width: 3rem; height: 3rem; border-radius: 9999px;
-                  border: 4px solid rgba(148,163,184,.35); border-top-color: var(--accent, #bae6fd);
-                  animation: pl-spin .8s linear infinite; }
+    /* round: the animation is clipped to a circle instead of showing its square edges.
+       Size: change 156px below (smaller or larger). The card simply grows around it. */
+    .pl-spinner { display: block; width: 156px; height: 156px; max-width: 80vw; max-height: 80vw;
+                  object-fit: cover; border-radius: 50%; }
     #page-loader.pl-on { animation: pl-fade .15s ease-out; }
-    @keyframes pl-spin { to { transform: rotate(360deg); } }
     @keyframes pl-fade { from { opacity: 0; } to { opacity: 1; } }
 </style>
 

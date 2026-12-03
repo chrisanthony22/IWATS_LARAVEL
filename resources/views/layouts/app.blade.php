@@ -20,32 +20,42 @@
         {{-- NOTE: no overflow-hidden here. It would stop the sticky bar from working. --}}
         <div class="theme-page relative min-h-screen">
 
-            {{-- Decorative bubbles (clipped by their own fixed container) --}}
-            <div class="pointer-events-none fixed inset-0 overflow-hidden" aria-hidden="true">
-                <span class="t-bubble absolute -top-16 -left-16 h-64 w-64 rounded-full"></span>
-                <span class="t-bubble absolute bottom-16 left-12 h-36 w-36 rounded-full"></span>
-                <span class="t-bubble absolute -bottom-24 left-1/2 h-72 w-72 rounded-full"></span>
-                <span class="t-bubble absolute top-32 right-16 h-40 w-40 rounded-full blur-2xl"></span>
-            </div>
+            {{-- Decorative angled-line background (fixed, clipped by its own container) --}}
+            <div class="bg-facets" aria-hidden="true"></div>
 
-            <div class="relative z-10">
+            <div class="relative z-10"
+                 x-data="{
+                    collapsed: (() => { try { return localStorage.getItem('sidebar') === '1' } catch (e) { return false } })(),
+                    mobile: false,
+                    isMini() { return this.collapsed && window.innerWidth >= 1024 }
+                 }"
+                 x-init="$watch('collapsed', v => { try { localStorage.setItem('sidebar', v ? '1' : '0') } catch (e) {} })"
+                 @keydown.escape.window="mobile = false">
 
-                {{-- Fixed top bar: navigation + page title stay visible while scrolling --}}
-                <div class="sticky top-0 z-40">
-                    @include('layouts.navigation')
+                {{-- SIDEBAR (fixed, left) --}}
+                @include('layouts.navigation')
 
-                    @isset($header)
-                        <header class="glass rounded-none border-x-0 border-t-0 shadow-none">
-                            <div class="max-w-7xl mx-auto py-3 px-4 sm:px-6 lg:px-8">
-                                {{ $header }}
-                            </div>
-                        </header>
-                    @endisset
+                {{-- CONTENT COLUMN: left padding follows the sidebar width --}}
+                <div class="min-h-screen transition-[padding] duration-200"
+                     :class="collapsed ? 'lg:pl-16' : 'lg:pl-64'">
+
+                    {{-- Sticky top bar + page title stay visible while scrolling --}}
+                    <div class="sticky top-0 z-30">
+                        @include('layouts.topbar')
+
+                        @isset($header)
+                            <header class="glass rounded-none border-x-0 border-t-0 shadow-none">
+                                <div class="max-w-7xl mx-auto py-3 px-4 sm:px-6 lg:px-8">
+                                    {{ $header }}
+                                </div>
+                            </header>
+                        @endisset
+                    </div>
+
+                    <main>
+                        {{ $slot }}
+                    </main>
                 </div>
-
-                <main>
-                    {{ $slot }}
-                </main>
             </div>
         </div>
         <x-page-loader />

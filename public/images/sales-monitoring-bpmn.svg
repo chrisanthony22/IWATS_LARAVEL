@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 580" width="880" height="580" style="background:#0f172a; font-family: Arial, Helvetica, sans-serif;">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c93b8" />
+    </marker>
+  </defs>
+
+  
+  <rect x="0" y="0" width="880" height="64" fill="#0b1220" />
+  <text x="32" y="40" fill="#f8fafc" font-size="22" font-weight="bold">Sales Monitoring: trip sales status (BPMN)</text>
+
+  
+  <rect x="8" y="64" width="864" height="220" fill="#13223b" stroke="#283d63" stroke-width="1.5" />
+  <rect x="8" y="64" width="120" height="220" fill="#1b3258" stroke="#283d63" stroke-width="1.5" />
+  <text x="68" y="166" fill="#f1f5f9" font-size="15" font-weight="bold" text-anchor="middle">Terminal</text>
+  <text x="68" y="186" fill="#f1f5f9" font-size="15" font-weight="bold" text-anchor="middle">OIC</text>
+
+  
+  <rect x="8" y="284" width="864" height="286" fill="#162744" stroke="#283d63" stroke-width="1.5" />
+  <rect x="8" y="284" width="120" height="286" fill="#1b3258" stroke="#283d63" stroke-width="1.5" />
+  <text x="68" y="408" fill="#f1f5f9" font-size="15" font-weight="bold" text-anchor="middle">Batangas</text>
+  <text x="68" y="428" fill="#f1f5f9" font-size="15" font-weight="bold" text-anchor="middle">OIC 2</text>
+  <text x="68" y="448" fill="#f1f5f9" font-size="15" font-weight="bold" text-anchor="middle">only</text>
+
+  
+  
+  <polygon points="134,80 238,80 250,92 250,134 134,134" fill="#1e293b" stroke="#94a3b8" stroke-width="2" />
+  <polyline points="238,80 238,92 250,92" fill="none" stroke="#94a3b8" stroke-width="2" />
+  <text x="192" y="104" fill="#e2e8f0" font-size="13" font-weight="bold" text-anchor="middle">Trip Sales</text>
+  <text x="192" y="122" fill="#e2e8f0" font-size="13" font-weight="bold" text-anchor="middle">[Open]</text>
+  <line x1="192" y1="134" x2="192" y2="170" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
+
+  
+  <circle cx="192" cy="192" r="20" fill="#0f172a" stroke="#22c55e" stroke-width="3.5" />
+  <text x="192" y="232" fill="#cbd5e1" font-size="13" text-anchor="middle">Trip scheduled,</text>
+  <text x="192" y="248" fill="#cbd5e1" font-size="13" text-anchor="middle">terminal sales</text>
+  <text x="192" y="264" fill="#cbd5e1" font-size="13" text-anchor="middle">recorded</text>
+
+  <line x1="212" y1="192" x2="244" y2="192" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+
+  
+  <rect x="252" y="156" width="128" height="72" rx="10" fill="#0f172a" stroke="#7c93b8" stroke-width="2" />
+  <text x="316" y="188" fill="#f8fafc" font-size="14" text-anchor="middle">Open See</text>
+  <text x="316" y="206" fill="#f8fafc" font-size="14" text-anchor="middle">Details popup</text>
+
+  <line x1="380" y1="192" x2="404" y2="192" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+
+  
+  <polygon points="412,80 532,80 544,92 544,134 412,134" fill="#422006" stroke="#eab308" stroke-width="2" />
+  <polyline points="532,80 532,92 544,92" fill="none" stroke="#eab308" stroke-width="2" />
+  <text x="478" y="104" fill="#fef08a" font-size="13" font-weight="bold" text-anchor="middle">Trip Sales</text>
+  <text x="478" y="122" fill="#fef08a" font-size="13" font-weight="bold" text-anchor="middle">[For Receiving]</text>
+  <line x1="478" y1="134" x2="478" y2="156" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
+
+  
+  <rect x="412" y="156" width="132" height="72" rx="10" fill="#0f172a" stroke="#7c93b8" stroke-width="2" />
+  <text x="478" y="180" fill="#f8fafc" font-size="13.5" text-anchor="middle">Enter amount</text>
+  <text x="478" y="197" fill="#f8fafc" font-size="13.5" text-anchor="middle">surrendered and</text>
+  <text x="478" y="214" fill="#f8fafc" font-size="13.5" text-anchor="middle">click Post</text>
+
+  
+  <polyline points="478,228 478,314 218,314 218,386" fill="none" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+
+  
+  
+  <rect x="148" y="394" width="144" height="74" rx="10" fill="#0f172a" stroke="#7c93b8" stroke-width="2" />
+  <text x="220" y="418" fill="#f8fafc" font-size="13.5" text-anchor="middle">Change status</text>
+  <text x="220" y="435" fill="#f8fafc" font-size="13.5" text-anchor="middle">to Received /</text>
+  <text x="220" y="452" fill="#f8fafc" font-size="13.5" text-anchor="middle">For Closing</text>
+
+  
+  <line x1="220" y1="468" x2="220" y2="494" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
+  <polygon points="138,494 290,494 302,506 302,548 138,548" fill="#422006" stroke="#eab308" stroke-width="2" />
+  <polyline points="290,494 290,506 302,506" fill="none" stroke="#eab308" stroke-width="2" />
+  <text x="220" y="518" fill="#fef08a" font-size="13" font-weight="bold" text-anchor="middle">Trip Sales</text>
+  <text x="220" y="536" fill="#fef08a" font-size="12.5" font-weight="bold" text-anchor="middle">[Received / For Closing]</text>
+
+  <line x1="292" y1="431" x2="318" y2="431" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+
+  
+  <rect x="326" y="394" width="136" height="74" rx="10" fill="#0f172a" stroke="#7c93b8" stroke-width="2" />
+  <text x="394" y="418" fill="#f8fafc" font-size="13.5" text-anchor="middle">Create Weekly</text>
+  <text x="394" y="435" fill="#f8fafc" font-size="13.5" text-anchor="middle">Deposit entry</text>
+  <text x="394" y="452" fill="#f8fafc" font-size="13.5" text-anchor="middle">with date range</text>
+
+  <line x1="462" y1="431" x2="504" y2="431" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+
+  
+  <text x="546" y="328" fill="#cbd5e1" font-size="13" text-anchor="middle">Trip ETD of the Trip</text>
+  <text x="546" y="344" fill="#cbd5e1" font-size="13" text-anchor="middle">Sales entry is inside the</text>
+  <text x="546" y="360" fill="#cbd5e1" font-size="13" text-anchor="middle">date range of the Weekly</text>
+  <text x="546" y="376" fill="#cbd5e1" font-size="13" text-anchor="middle">Deposit Entry?</text>
+
+  
+  <polygon points="546,396 582,431 546,466 510,431" fill="#0f172a" stroke="#7c93b8" stroke-width="2" />
+  <line x1="537" y1="422" x2="555" y2="440" stroke="#7c93b8" stroke-width="2.5" />
+  <line x1="555" y1="422" x2="537" y2="440" stroke="#7c93b8" stroke-width="2.5" />
+
+  
+  <polyline points="546,466 546,502 394,502 394,476" fill="none" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="470" y="520" fill="#cbd5e1" font-size="12.5" text-anchor="middle">No: stays Received / For Closing</text>
+
+  
+  <line x1="582" y1="431" x2="778" y2="431" stroke="#7c93b8" stroke-width="2" marker-end="url(#arrow)" />
+  <text x="676" y="420" fill="#cbd5e1" font-size="13" text-anchor="middle">yes</text>
+
+  
+  <line x1="676" y1="431" x2="676" y2="466" stroke="#94a3b8" stroke-width="2" stroke-dasharray="3,3" />
+  <polygon points="612,466 728,466 740,478 740,520 612,520" fill="#052e16" stroke="#22c55e" stroke-width="2" />
+  <polyline points="728,466 728,478 740,478" fill="none" stroke="#22c55e" stroke-width="2" />
+  <text x="676" y="490" fill="#86efac" font-size="13" font-weight="bold" text-anchor="middle">Trip Sales</text>
+  <text x="676" y="508" fill="#86efac" font-size="13" font-weight="bold" text-anchor="middle">[Deposited]</text>
+
+  
+  <circle cx="804" cy="431" r="18" fill="#0f172a" stroke="#f87171" stroke-width="4" />
+  <text x="804" y="468" fill="#cbd5e1" font-size="13" text-anchor="middle">End</text>
+</svg>

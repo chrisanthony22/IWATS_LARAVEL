@@ -22,15 +22,8 @@
         {{-- Theme toggle --}}
         <x-theme-toggle class="absolute right-4 top-4 z-20" />
 
-        {{-- Decorative bubbles --}}
-        <div class="pointer-events-none absolute inset-0" aria-hidden="true">
-            <span class="t-bubble absolute -top-16 -left-16 h-64 w-64 rounded-full"></span>
-            <span class="t-bubble absolute top-1/3 left-1/3 h-20 w-20 rounded-full"></span>
-            <span class="t-bubble absolute bottom-16 left-12 h-36 w-36 rounded-full"></span>
-            <span class="t-bubble absolute -bottom-24 left-1/2 h-72 w-72 rounded-full"></span>
-            <span class="t-bubble absolute top-16 right-16 h-40 w-40 rounded-full blur-2xl"></span>
-            <span class="t-bubble absolute bottom-10 right-24 h-32 w-32 rounded-full blur-xl"></span>
-        </div>
+        {{-- Angled-line background --}}
+        <div class="bg-facets" aria-hidden="true"></div>
 
         <div class="relative z-10 w-full max-w-4xl grid md:grid-cols-2 items-center gap-10 lg:gap-16">
 
@@ -63,7 +56,8 @@
 
                 <x-auth-session-status class="mb-4 !text-[color:var(--accent)]" :status="session('status')" />
 
-                <form method="POST" action="{{ route('login') }}" class="space-y-5">
+                <form id="loginForm" method="POST" action="{{ route('login') }}" class="space-y-5"
+                      onsubmit="window.Loader && Loader.show('Signing in…')">
                     @csrf
 
                     <div>
@@ -98,14 +92,49 @@
                         @endif
                     </div>
 
-                    <button type="submit"
+                    <button type="submit" id="loginBtn"
                             class="t-btn h-11 w-full rounded-lg text-sm font-bold shadow-sm active:scale-[0.99]
-                                   focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300/30">
-                        Log in
+                                   inline-flex items-center justify-center gap-2
+                                   focus:outline-none focus-visible:ring-4 focus-visible:ring-sky-300/30
+                                   disabled:cursor-not-allowed disabled:opacity-70">
+                        <svg id="loginSpin" class="hidden h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/>
+                            <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+                        </svg>
+                        <span id="loginLabel">Log in</span>
                     </button>
                 </form>
             </div>
         </div>
     </div>
+
+    <x-page-loader />
+
+    <script>
+    (function () {
+        const form  = document.getElementById('loginForm');
+        const btn   = document.getElementById('loginBtn');
+        const spin  = document.getElementById('loginSpin');
+        const label = document.getElementById('loginLabel');
+
+        form.addEventListener('submit', function () {
+            // setTimeout lets the browser start the submit first; disabling the button synchronously can cancel it
+            setTimeout(function () {
+                btn.disabled = true;
+                spin.classList.remove('hidden');
+                label.textContent = 'Signing in…';
+            }, 0);
+        });
+
+        // Back button / cached page: undo the loading state
+        window.addEventListener('pageshow', function (e) {
+            if (!e.persisted) return;
+            btn.disabled = false;
+            spin.classList.add('hidden');
+            label.textContent = 'Log in';
+            window.Loader && Loader.hide && Loader.hide();
+        });
+    })();
+    </script>
 </body>
 </html>

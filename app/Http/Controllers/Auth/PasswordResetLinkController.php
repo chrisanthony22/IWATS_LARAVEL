@@ -3,6 +3,9 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Services\DataService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
@@ -11,35 +14,50 @@ use Illuminate\View\View;
 
 class PasswordResetLinkController extends Controller
 {
-    /**
-     * Display the password reset link request view.
-     */
     public function create(): View
     {
         return view('auth.forgot-password');
     }
 
     /**
-     * Handle an incoming password reset link request.
-     *
+     * Which user types does this email have an account for?
+     */
+    public function userTypes(Request $request, DataService $data): JsonResponse
+    {
+        $email = $request->validate([
+            'email' => ['required', 'email'],
+        ])['email'];
+
+        $ids = User::where('email', $email)
+            ->pluck('usertype_id')
+            ->map(fn ($v) => (int) $v)
+            ->unique();
+
+        $types = $data->getUserTypes()
+            ->filter(fn ($t) => $ids->contains((int) $t->ID))
+            ->map(fn ($t) => ['id' => (int) $t->ID, 'name' => $t->UserType])
+            ->values();
+
+        return response()->json(['types' => $types]);
+    }
+
+    /**
      * @throws ValidationException
      */
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'email' => ['required', 'email'],
+            'email'       => ['required', 'email'],
+            'usertype_id' => ['required', 'integer'],
         ]);
 
-        // We will send the password reset link to this user. Once we have attempted
-        // to send the link, we will examine the response then see the message we
-        // need to show to the user. Finally, we'll send out a proper response.
         $status = Password::sendResetLink(
-            $request->only('email')
+            $request->only('email', 'usertype_id')
         );
 
         return $status == Password::RESET_LINK_SENT
                     ? back()->with('status', __($status))
-                    : back()->withInput($request->only('email'))
+                    : back()->withInput($request->only('email', 'usertype_id'))
                         ->withErrors(['email' => __($status)]);
     }
 }

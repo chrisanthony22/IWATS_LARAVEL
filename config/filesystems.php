@@ -60,6 +60,13 @@ return [
             'report' => false,
         ],
 
+        'trip_sales' => [
+            'driver' => 'local',
+            'root'   => storage_path('app/private/trip-sales'),
+            'serve'  => false,      // no public route for this disk
+            'throw'  => true,
+        ],
+
     ],
 
     /*

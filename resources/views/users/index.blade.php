@@ -3,6 +3,9 @@
     $select = 't-input mt-1 block h-9 w-full rounded-lg px-3 text-sm [&>option]:text-slate-900';
     $input  = 't-input mt-1 block h-9 w-full rounded-lg px-3 text-sm';
     $iconBtn = 't-muted rounded-lg p-1.5 transition hover:bg-[color:var(--hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300';
+
+    // id => name lookup for the Agent / Terminal column
+    $agentNames = collect($agentGroups)->pluck('items')->flatten(1)->pluck('name', 'id');
 @endphp
 
 <x-app-layout>
@@ -52,31 +55,36 @@
                     </button>
 
                     @module('users','create')
-<button type="button" onclick="openUserForm('create')"
-                            class="t-text ms-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-sky-500/60 px-4 text-sm font-semibold transition hover:bg-[color:var(--hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-                        Add User
-                    </button>
-@endmodule
+                        <button type="button" onclick="openUserForm('create')"
+                                class="t-text ms-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-sky-500/60 px-4 text-sm font-semibold transition hover:bg-[color:var(--hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                            Add User
+                        </button>
+                    @endmodule
                 </form>
             </div>
 
             {{-- Users table --}}
             <div class="{{ $glass }} overflow-hidden lg:col-span-12">
                 <div class="overflow-auto">
-                    <table class="w-full min-w-[48rem] text-left text-sm">
+                    <table class="w-full min-w-[56rem] text-left text-sm">
                         <thead class="bg-blue-950 text-white">
                             <tr>
                                 <th class="w-12 px-4 py-3 text-center font-bold">#</th>
                                 <th class="px-4 py-3 font-bold">Name</th>
                                 <th class="px-4 py-3 font-bold">Email</th>
                                 <th class="px-4 py-3 text-center font-bold">User Type</th>
+                                <th class="px-4 py-3 text-center font-bold">Agent / Terminal</th>
                                 <th class="px-4 py-3 text-center font-bold">Created</th>
                                 <th class="px-4 py-3 text-center font-bold">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($users as $u)
+                                @php
+                                    $agentId   = $u->agent_group_id ?? null;
+                                    $agentName = $agentId ? ($agentNames[(int) $agentId] ?? '#' . $agentId) : null;
+                                @endphp
                                 <tr class="border-b t-divider transition hover:bg-[color:var(--hover)]">
                                     <td class="t-muted px-4 py-2.5 text-center">{{ $users->firstItem() + $loop->index }}</td>
                                     <td class="whitespace-nowrap px-4 py-2.5 font-semibold">
@@ -91,28 +99,35 @@
                                             <span class="t-muted text-xs">Not assigned</span>
                                         @endif
                                     </td>
+                                    <td class="px-4 py-2.5 text-center">
+                                        @if ($agentName)
+                                            <span class="text-xs font-semibold">{{ $agentName }}</span>
+                                        @else
+                                            <span class="t-muted text-xs">-</span>
+                                        @endif
+                                    </td>
                                     <td class="t-muted whitespace-nowrap px-4 py-2.5 text-center">{{ $u->created_at?->format('M d, Y') }}</td>
                                     <td class="px-4 py-2.5">
                                         <div class="flex items-center justify-center gap-1">
                                             {{-- Edit --}}
                                             @module('users','edit')
-<button type="button" title="Edit" aria-label="Edit {{ $u->name }}" class="{{ $iconBtn }}"
-                                                    data-user="{{ json_encode(['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'usertype_id' => $u->usertype_id]) }}"
-                                                    onclick="openUserForm('edit', JSON.parse(this.dataset.user))">
-                                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-                                            </button>
-@endmodule
+                                                <button type="button" title="Edit" aria-label="Edit {{ $u->name }}" class="{{ $iconBtn }}"
+                                                        data-user="{{ json_encode(['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'usertype_id' => $u->usertype_id, 'agent_group_id' => $agentId]) }}"
+                                                        onclick="openUserForm('edit', JSON.parse(this.dataset.user))">
+                                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+                                                </button>
+                                            @endmodule
                                             {{-- Reset password --}}
                                             @module('users','edit')
-<button type="button" title="Send new password" aria-label="Send new password to {{ $u->name }}" class="{{ $iconBtn }}"
-                                                    onclick="openConfirm({
-                                                        title: 'Send a new password?',
-                                                        text: @js('A new random password will be emailed to ' . $u->email . '. The current password stops working.'),
-                                                        action: @js(route('users.reset-password', $u->id)),
-                                                        method: 'POST', button: 'Send new password' })">
-                                                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg>
-                                            </button>
-@endmodule
+                                                <button type="button" title="Send new password" aria-label="Send new password to {{ $u->name }}" class="{{ $iconBtn }}"
+                                                        onclick="openConfirm({
+                                                            title: 'Send a new password?',
+                                                            text: @js('A new random password will be emailed to ' . $u->email . '. The current password stops working.'),
+                                                            action: @js(route('users.reset-password', $u->id)),
+                                                            method: 'POST', button: 'Send new password' })">
+                                                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3M16 7l3 3M14 9l2 2"/></svg>
+                                                </button>
+                                            @endmodule
                                             {{-- Delete --}}
                                             @if ($u->id !== auth()->id() && \App\Services\Access::can(auth()->user(), 'users', 'delete'))
                                                 <button type="button" title="Delete" aria-label="Delete {{ $u->name }}" class="{{ $iconBtn }} hover:!text-red-400"
@@ -129,7 +144,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="6" class="t-muted p-6 text-center text-sm">
+                                    <td colspan="7" class="t-muted p-6 text-center text-sm">
                                         No users match these filters. Clear the search or add a new user.
                                     </td>
                                 </tr>
@@ -161,7 +176,8 @@
             </div>
 
             <form id="userForm" method="POST" action="{{ route('users.store') }}"
-                  onsubmit="window.Loader && Loader.show('Saving…')" class="space-y-4 overflow-auto px-5 pb-5">
+                  onsubmit="if (window.checkAgent && !checkAgent()) return false; window.Loader && Loader.show('Saving…')"
+                  class="space-y-4 overflow-auto px-5 pb-5">
                 @csrf
                 <input type="hidden" name="_method" id="userMethod" value="PUT" disabled>
                 <input type="hidden" name="_mode" id="userMode" value="create">
@@ -189,6 +205,28 @@
                     </select>
                     @error('usertype_id') <span class="mt-1 block text-xs font-semibold text-red-400">{{ $message }}</span> @enderror
                 </label>
+
+                {{-- Agent / Terminal: searchable, shown only for Ticketing (Agent) and OIC (Terminal) --}}
+                <div id="agentWrap" class="hidden">
+                    <label for="agentSearch" class="block t-muted text-[13px] font-medium">
+                        <span id="agentLabel">Agent</span>
+                    </label>
+
+                    <div class="relative">
+                        {{-- this hidden field is what gets submitted --}}
+                        <input type="hidden" name="agent_group_id" id="agentGroup" value="" disabled>
+
+                        <input type="text" id="agentSearch" autocomplete="off" placeholder="Type to search…"
+                               role="combobox" aria-expanded="false" aria-controls="agentList"
+                               class="{{ $input }}">
+
+                        <ul id="agentList" role="listbox"
+                            class="t-dropdown absolute z-10 mt-1 hidden max-h-56 w-full overflow-auto rounded-lg py-1 text-sm shadow-lg ring-1 ring-black/10"></ul>
+                    </div>
+
+                    <span id="agentError" class="mt-1 hidden text-xs font-semibold text-red-400"></span>
+                    @error('agent_group_id') <span class="mt-1 block text-xs font-semibold text-red-400">{{ $message }}</span> @enderror
+                </div>
 
                 <p id="userPwNote" class="t-muted rounded-lg border t-ring bg-white/5 px-3 py-2 text-xs">
                     A random password is generated and emailed to this address. You will not see it.
@@ -242,6 +280,135 @@
         const show = m => { m.classList.remove('hidden'); m.classList.add('flex'); document.body.style.overflow = 'hidden'; };
         const hide = m => { m.classList.add('hidden'); m.classList.remove('flex'); document.body.style.overflow = ''; };
 
+        // ---------- Agent / Terminal searchable box ----------
+        // Options per user type: { "5": {label, items:[{id,name}]}, "6": {...} }
+        const agentGroups = @json($agentGroups);
+        const agentWrap = $('agentWrap'), agentId = $('agentGroup'), agentSearch = $('agentSearch'),
+              agentList = $('agentList'), agentError = $('agentError');
+        let agentItems = [], agentActive = -1;
+
+        function agentClose() {
+            agentList.classList.add('hidden');
+            agentSearch.setAttribute('aria-expanded', 'false');
+            agentActive = -1;
+        }
+
+        function agentRender(showAll) {
+            const q = showAll ? '' : agentSearch.value.trim().toLowerCase();
+            const rows = agentItems.filter(i => i.name.toLowerCase().includes(q)).slice(0, 100);   // cap the list for speed
+
+            agentList.innerHTML = '';
+            agentActive = -1;
+
+            if (!rows.length) {
+                const li = document.createElement('li');
+                li.className = 't-muted px-3 py-2';
+                li.textContent = 'No match found';
+                agentList.appendChild(li);
+            }
+
+            rows.forEach(i => {
+                const li = document.createElement('li');
+                li.setAttribute('role', 'option');
+                li.dataset.id = i.id;
+                li.textContent = i.name;
+                li.className = 'cursor-pointer px-3 py-2 t-text hover:bg-[color:var(--hover)]';
+                li.addEventListener('mousedown', e => { e.preventDefault(); agentPick(i); });   // mousedown fires before the input's blur
+                agentList.appendChild(li);
+            });
+
+            agentList.classList.remove('hidden');
+            agentSearch.setAttribute('aria-expanded', 'true');
+        }
+
+        function agentPick(item) {
+            agentId.value = item.id;
+            agentSearch.value = item.name;
+            agentError.classList.add('hidden');
+            agentClose();
+        }
+
+        function agentMove(step) {
+            const opts = [...agentList.querySelectorAll('[role=option]')];
+            if (!opts.length) return;
+            opts.forEach(o => o.classList.remove('bg-[color:var(--hover)]'));
+            agentActive = (agentActive + step + opts.length) % opts.length;
+            opts[agentActive].classList.add('bg-[color:var(--hover)]');
+            opts[agentActive].scrollIntoView({ block: 'nearest' });
+        }
+
+        agentSearch.addEventListener('focus', () => {
+            agentSearch.select();
+            agentRender(!!agentId.value);                 // already chosen: show the full list
+        });
+        agentSearch.addEventListener('input', () => {
+            agentId.value = '';                           // typing again clears the old choice
+            agentRender(false);
+        });
+        agentSearch.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (agentList.classList.contains('hidden')) agentRender(false);
+                agentMove(1);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                agentMove(-1);
+            } else if (e.key === 'Enter') {
+                const opts = [...agentList.querySelectorAll('[role=option]')];
+                if (!agentList.classList.contains('hidden') && opts.length) {
+                    e.preventDefault();                   // do not submit the form
+                    const el = opts[agentActive >= 0 ? agentActive : 0];
+                    agentPick(agentItems.find(i => String(i.id) === el.dataset.id));
+                }
+            } else if (e.key === 'Escape' && !agentList.classList.contains('hidden')) {
+                e.stopPropagation();                      // close the list only, not the whole modal
+                agentClose();
+            }
+        });
+        agentSearch.addEventListener('blur', () => {
+            agentClose();
+            const chosen = agentItems.find(i => String(i.id) === agentId.value);
+            if (chosen) agentSearch.value = chosen.name;  // restore the name if they clicked away
+        });
+
+        function syncAgent(selected) {
+            const cfg = agentGroups[$('userType').value];
+
+            agentError.classList.add('hidden');
+            agentClose();
+
+            if (!cfg) {                                   // this user type needs no agent
+                agentWrap.classList.add('hidden');
+                agentId.disabled = true;                  // disabled = not submitted
+                agentId.value = '';
+                agentSearch.value = '';
+                agentItems = [];
+                return;
+            }
+
+            agentItems = cfg.items;
+            $('agentLabel').textContent = cfg.label;
+            agentSearch.placeholder = 'Type to search ' + cfg.label.toLowerCase() + '…';
+            agentId.disabled = false;
+
+            const chosen = selected ? agentItems.find(i => String(i.id) === String(selected)) : null;
+            agentId.value = chosen ? chosen.id : '';
+            agentSearch.value = chosen ? chosen.name : '';
+            agentWrap.classList.remove('hidden');
+        }
+
+        // called by the form's onsubmit: an agent must be chosen from the list
+        window.checkAgent = function () {
+            if (agentWrap.classList.contains('hidden') || agentId.value) return true;
+            agentError.textContent = 'Choose a name from the list.';
+            agentError.classList.remove('hidden');
+            agentSearch.focus();
+            return false;
+        };
+
+        $('userType').addEventListener('change', () => syncAgent(null));
+
+        // ---------- Modals ----------
         window.openUserForm = function (mode, u) {
             u = u || {};
             const edit = mode === 'edit';
@@ -252,6 +419,7 @@
             $('userName').value  = u.name ?? '';
             $('userEmail').value = u.email ?? '';
             $('userType').value  = u.usertype_id ?? '';
+            syncAgent(u.agent_group_id);
             $('userPwNote').classList.toggle('hidden', edit);
             $('userModalTitle').textContent = edit ? 'Edit User' : 'Add User';
             $('userSubmit').textContent     = edit ? 'Save changes' : 'Create and email password';
@@ -285,6 +453,7 @@
                 name: @json(old('name')),
                 email: @json(old('email')),
                 usertype_id: @json(old('usertype_id')),
+                agent_group_id: @json(old('agent_group_id')),
             });
         @endif
     })();

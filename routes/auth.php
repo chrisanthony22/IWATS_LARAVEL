@@ -33,6 +33,10 @@ Route::middleware('guest')->group(function () {
 
     Route::post('reset-password', [NewPasswordController::class, 'store'])
         ->name('password.store');
+
+    Route::get('forgot-password/user-types', [PasswordResetLinkController::class, 'userTypes'])
+        ->middleware('throttle:10,1')
+        ->name('password.user-types');    
 });
 
 Route::middleware('auth')->group(function () {
