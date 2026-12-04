@@ -80,7 +80,7 @@
 <div x-show="mobile" x-cloak x-transition.opacity @click="mobile = false"
      class="fixed inset-0 z-40 bg-black/50 lg:hidden"></div>
 
-<aside class="t-side fixed inset-y-0 left-0 z-50 flex w-64 flex-col transition-all duration-200
+<aside class="sb-aside t-side fixed inset-y-0 left-0 z-50 flex w-64 flex-col transition-all duration-200
               -translate-x-full lg:translate-x-0"
        :class="{
            'translate-x-0': mobile,
@@ -98,9 +98,8 @@
                  style="width:34px;height:34px;max-width:none"
                  class="block shrink-0 object-contain">
 
-            {{-- App name: hidden when the sidebar is collapsed.
-                 margin-left = space after the logo · font-size = text size · font-weight 400 = not bold --}}
-            <span class="whitespace-nowrap"
+            {{-- App name: hidden when the sidebar is collapsed. --}}
+            <span class="sb-label whitespace-nowrap"
                   style="margin-left:14px;font-size:18px;font-weight:400;letter-spacing:.03em"
                   :class="collapsed ? 'lg:hidden' : ''">IWATS</span>
         </a>
@@ -121,15 +120,17 @@
                     <svg class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6">
                         <path stroke-linecap="round" stroke-linejoin="round" d="{{ $icons[$g['icon']] }}" />
                     </svg>
-                    <span class="flex-1 truncate text-left" :class="collapsed ? 'lg:hidden' : ''">{{ __($g['label']) }}</span>
-                    <svg class="h-4 w-4 fill-current transition-transform duration-200"
+                    <span class="sb-label flex-1 truncate text-left" :class="collapsed ? 'lg:hidden' : ''">{{ __($g['label']) }}</span>
+                    <svg class="sb-label h-4 w-4 fill-current transition-transform duration-200"
                          :class="[ sub ? 'rotate-180' : '', collapsed ? 'lg:hidden' : '' ]" viewBox="0 0 20 20">
                         <path fill-rule="evenodd" d="{{ $chevron }}" clip-rule="evenodd" />
                     </svg>
                 </button>
 
-                {{-- Expanded: accordion submenu --}}
-                <div x-show="sub && ! isMini()" x-cloak x-collapse class="mt-1 space-y-0.5 ps-9">
+                {{-- Expanded: accordion submenu.
+                     The active group is server-rendered open (no x-cloak) so it doesn't pop in after Alpine starts. --}}
+                <div x-show="sub && ! isMini()" @if (! $groupActive) x-cloak @endif x-collapse
+                     class="sb-sub mt-1 space-y-0.5 ps-9">
                     @foreach ($g['items'] as $i)
                         @php $isActive = $i['active'] && request()->routeIs(...$i['active']); @endphp
                         <a href="{{ $i['route'] ? route($i['route']) : '#' }}"
@@ -162,11 +163,11 @@
         <button type="button" @click="collapsed = ! collapsed"
                 class="t-side-link w-full" :class="collapsed ? 'justify-center px-0' : ''"
                 :title="collapsed ? 'Expand menu' : 'Collapse menu'">
-            <svg class="h-5 w-5 shrink-0 transition-transform duration-200" :class="collapsed ? 'rotate-180' : ''"
+            <svg class="sb-flip h-5 w-5 shrink-0 transition-transform duration-200" :class="collapsed ? 'rotate-180' : ''"
                  fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
             </svg>
-            <span :class="collapsed ? 'hidden' : ''">Collapse menu</span>
+            <span class="sb-label" :class="collapsed ? 'hidden' : ''">Collapse menu</span>
         </button>
     </div>
 </aside>

@@ -10,6 +10,31 @@
 
         @include('layouts.theme-init')
 
+        {{-- Apply saved sidebar state before first paint (prevents the open/close flash) --}}
+        <script>
+            (function () {
+                var d = document.documentElement;
+                d.classList.add('no-transition');
+                try { if (localStorage.getItem('sidebar') === '1') d.classList.add('sb-mini'); } catch (e) {}
+            })();
+        </script>
+        <style>
+            [x-cloak] { display: none !important; }
+            .no-transition *, .no-transition *::before, .no-transition *::after { transition: none !important; }
+            @media (min-width: 1024px) {
+                html.sb-mini .content-col { padding-left: 4rem; }
+                html:not(.sb-mini) .content-col { padding-left: 16rem; }
+
+                html.sb-mini aside.sb-aside { width: 4rem; }
+                html:not(.sb-mini) aside.sb-aside { width: 16rem; }
+
+                html.sb-mini aside.sb-aside .sb-label,
+                html.sb-mini aside.sb-aside .sb-sub { display: none !important; }
+                html.sb-mini aside.sb-aside .t-side-link { justify-content: center; padding-left: 0; padding-right: 0; }
+                html.sb-mini aside.sb-aside .sb-flip { transform: rotate(180deg); }
+            }
+        </style>
+
         <link rel="preconnect" href="https://fonts.bunny.net">
         <link href="https://fonts.bunny.net/css?family=nunito:400,500,600,700,800" rel="stylesheet" />
 
@@ -29,14 +54,20 @@
                     mobile: false,
                     isMini() { return this.collapsed && window.innerWidth >= 1024 }
                  }"
-                 x-init="$watch('collapsed', v => { try { localStorage.setItem('sidebar', v ? '1' : '0') } catch (e) {} })"
+                 x-init="
+                    $watch('collapsed', v => {
+                        try { localStorage.setItem('sidebar', v ? '1' : '0') } catch (e) {}
+                        document.documentElement.classList.toggle('sb-mini', v);
+                    });
+                    $nextTick(() => requestAnimationFrame(() => document.documentElement.classList.remove('no-transition')));
+                 "
                  @keydown.escape.window="mobile = false">
 
                 {{-- SIDEBAR (fixed, left) --}}
                 @include('layouts.navigation')
 
                 {{-- CONTENT COLUMN: left padding follows the sidebar width --}}
-                <div class="min-h-screen transition-[padding] duration-200"
+                <div class="content-col min-h-screen transition-[padding] duration-200"
                      :class="collapsed ? 'lg:pl-16' : 'lg:pl-64'">
 
                     {{-- Sticky top bar + page title stay visible while scrolling --}}
