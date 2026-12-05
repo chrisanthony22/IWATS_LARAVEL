@@ -5,12 +5,13 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleAccessController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QrnoUpgradeController;
 use App\Http\Controllers\SalesMonitoringController;
 use App\Http\Controllers\SalesTransmittalController;
+use App\Http\Controllers\TripUpgradeController;
 use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WeeklyDepositController;
 use Illuminate\Support\Facades\Route;
-
 
 Route::get('/', fn () => redirect()->route('login'));
 
@@ -123,10 +124,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('file');
     });
 
-    Route::middleware(['auth', 'verified'])
-    ->prefix('weekly-deposit')
-    ->name('weekly-deposit.')
-    ->group(function () {
+    // Weekly Deposit
+    Route::prefix('weekly-deposit')->name('weekly-deposit.')->group(function () {
         Route::get('/', [WeeklyDepositController::class, 'index'])
             ->name('index')->middleware('module:week-deposit,view');
 
@@ -146,6 +145,32 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // "Mark as Closed" (the controller also checks for Accounting / Treasury)
         Route::post('/{id}/close', [WeeklyDepositController::class, 'close'])
             ->whereNumber('id')->name('close')->middleware('module:week-deposit,edit');
+    });
+
+    // Booking Upgrade
+    Route::prefix('booking-upgrade')->name('booking-upgrade.')->group(function () {
+        // 1. Upgrade via Trip & ETD
+        Route::prefix('trip')->name('trip.')->group(function () {
+            Route::get('/', [TripUpgradeController::class, 'index'])
+                ->middleware('module:upgrade-trip,view')
+                ->name('index');
+
+            Route::post('/{ticket}', [TripUpgradeController::class, 'store'])
+                ->whereNumber('ticket')
+                ->middleware('module:upgrade-trip,create')
+                ->name('store');
+        });
+
+        // 2. Upgrade via QRNo
+        Route::prefix('qrno')->name('qrno.')->group(function () {
+            Route::get('/', [QrnoUpgradeController::class, 'index'])
+                ->middleware('module:upgrade-qrno,view')
+                ->name('index');
+
+            Route::post('/', [QrnoUpgradeController::class, 'store'])
+                ->middleware('module:upgrade-qrno,create')
+                ->name('store');
+        });
     });
 
 });

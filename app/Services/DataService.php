@@ -1304,4 +1304,39 @@ class DataService
             $stored[] = "{$dir}/{$name}";
         }
     }
+
+        /* =====================================================================
+     |  TOP BAR: TERMINAL LOAD
+     ===================================================================== */
+
+    /** User types that see their terminal's load in the top bar (IWMS_UserTypes.ID): 5 = Ticketing, 6 = OIC, 7 = OIC 2. */
+    private const LOAD_USER_TYPES = [5, 6, 7];
+
+    /** Seconds the load is remembered per terminal. Set to 0 to always read it live. */
+    private const LOAD_CACHE_SECONDS = 20;
+
+    /**
+     * Terminal name and current load for the top bar, or null when the user type may not see it
+     * or the user has no terminal. Load = SUM of t_HistoricalTransaction.TransactionAmount for the
+     * terminal (AgentGroupID), with NULL counted as 0.
+     * Returns ['name' => string, 'load' => float].
+     */
+    public function getTerminalLoadFor(?int $typeId, ?int $agentGroupId): ?array
+    {
+        if (! $agentGroupId || ! in_array((int) $typeId, self::LOAD_USER_TYPES, true)) {
+            return null;
+        }
+
+        $read = fn () => [
+            'name' => (string) (DB::table('AgentGroup')->where('ID', $agentGroupId)->value('AgentGroupName') ?: ('Terminal #' . $agentGroupId)),
+            'load' => round((float) DB::table('t_HistoricalTransaction')
+                ->where('AgentGroupID', $agentGroupId)
+                ->selectRaw('COALESCE(SUM(COALESCE(TransactionAmount, 0)), 0) AS TotalLoad')
+                ->value('TotalLoad'), 2),
+        ];
+
+        return self::LOAD_CACHE_SECONDS > 0
+            ? Cache::remember("load:terminal:{$agentGroupId}", self::LOAD_CACHE_SECONDS, $read)
+            : $read();
+    }
 }
