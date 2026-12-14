@@ -1,0 +1,18 @@
+{
+    "id": "/",
+    "name": "IWATS",
+    "short_name": "IWATS",
+    "start_url": "/",
+    "scope": "/",
+    "background_color": "#ffffff",
+    "theme_color": "#0091d5",
+    "display": "standalone",
+    "display_override": ["window-controls-overlay", "standalone"],
+    "orientation": "any",
+    "icons": [
+        { "src": "/images/icons/icon-192x192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+        { "src": "/images/icons/icon-512x512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+        { "src": "/images/icons/icon-192x192.png", "type": "image/png", "sizes": "192x192", "purpose": "maskable" },
+        { "src": "/images/icons/icon-512x512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+    ]
+}

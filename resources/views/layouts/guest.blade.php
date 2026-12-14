@@ -5,6 +5,18 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
+        {{-- Browser Tab Favicon --}}
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/icons/icon-192x192.png') }}">
+        <link rel="shortcut icon" type="image/png" href="{{ asset('images/icons/icon-192x192.png') }}">
+
+        {{-- Standalone PWA & iOS Home Screen Setup --}}
+        <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192x192.png') }}">
+        <link rel="manifest" href="{{ asset('manifest.json') }}">
+        <meta name="theme-color" content="#0091d5">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="IWATS">
+
         <title>{{ config('app.name', 'Laravel') }}</title>
 
         <!-- Fonts -->
@@ -26,5 +38,8 @@
                 {{ $slot }}
             </div>
         </div>
+
+        {{-- PWA: registers /sw.js --}}
+        @include('partials.pwa-register')
     </body>
 </html>

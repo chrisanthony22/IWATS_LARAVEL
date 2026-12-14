@@ -4,7 +4,18 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <link rel="icon" type="image/png" href="{{ asset('images/iwlogo3.png') }}">
+
+        {{-- Browser Tab Favicon --}}
+        <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('images/icons/icon-192x192.png') }}">
+        <link rel="shortcut icon" type="image/png" href="{{ asset('images/icons/icon-192x192.png') }}">
+
+        {{-- Standalone PWA & iOS Home Screen Setup --}}
+        <link rel="apple-touch-icon" href="{{ asset('images/icons/icon-192x192.png') }}">
+        <link rel="manifest" href="{{ asset('manifest.json') }}">
+        <meta name="theme-color" content="#0091d5">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-title" content="IWATS">
 
         <title>{{ config('app.name', 'Island Water') }}</title>
 
@@ -32,6 +43,24 @@
                 html.sb-mini aside.sb-aside .sb-sub { display: none !important; }
                 html.sb-mini aside.sb-aside .t-side-link { justify-content: center; padding-left: 0; padding-right: 0; }
                 html.sb-mini aside.sb-aside .sb-flip { transform: rotate(180deg); }
+            }
+
+            /* Installed app on desktop (Chrome / Edge): the top bar runs up into the title bar.
+               Empty parts of the bar drag the window; the window buttons keep their own space. */
+            @media (display-mode: window-controls-overlay) {
+                header.t-nav {
+                    -webkit-app-region: drag;
+                    app-region: drag;
+                    padding-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+                }
+                header.t-nav button,
+                header.t-nav a,
+                header.t-nav input,
+                header.t-nav select,
+                header.t-nav [x-show] {
+                    -webkit-app-region: no-drag;
+                    app-region: no-drag;
+                }
             }
         </style>
 
@@ -90,5 +119,8 @@
             </div>
         </div>
         <x-page-loader />
+
+        {{-- PWA: registers /sw.js and keeps the install event for the About page --}}
+        @include('partials.pwa-register')
     </body>
 </html>

@@ -12,6 +12,7 @@ use App\Http\Controllers\SalesTransmittalController;
 use App\Http\Controllers\TripUpgradeController;
 use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WeeklyDepositController;
+use App\Http\Controllers\AboutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -32,7 +33,8 @@ Route::middleware(['auth'])->group(function () {
 
 // Protected Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
-
+    Route::get('/about', [AboutController::class, 'index'])->name('about');
+    
     // Main Dashboard (Keep without module middleware so users can log in safely)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/cancelled', [DashboardController::class, 'cancelledTrips'])->name('dashboard.cancelled');
