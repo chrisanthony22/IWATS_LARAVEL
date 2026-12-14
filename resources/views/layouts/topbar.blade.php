@@ -57,6 +57,7 @@
                 <x-slot name="trigger">
                     <button class="inline-flex items-center rounded-lg px-3 py-1.5 text-sm transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-200">
                         <div class="flex items-center gap-2">
+                            <x-avatar :user="auth()->user()" :size="32" class="me-2" />
                             <span>{{ Auth::user()->name }}</span>
                             @if ($userTypeName)
                                 <span class="hidden rounded-full border border-white/40 px-2 py-0.5 text-[11px] sm:inline">{{ $userTypeName }}</span>

@@ -67,6 +67,13 @@ return [
             'throw'  => true,
         ],
 
+        'avatars' => [
+            'driver' => 'local',
+            'root'   => storage_path('app/private/avatars'),
+            'serve'  => false,      // no public route: photos are only served by AvatarController
+            'throw'  => false,
+        ],
+
     ],
 
     /*

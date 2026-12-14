@@ -16,10 +16,13 @@ use Illuminate\View\View;
 
 class UserAccountController extends Controller
 {
+    /** IWMS_UserTypes: 1 = Admin. Administrators are always active and cannot be deactivated. */
+    private const ADMIN_TYPE_ID = 1;
+
     /**
      * User types that must be linked to an AgentGroup, and which
      * AgentGroup.category they may choose from.
-     * 5 = Ticketing, 6 = OIC (IDs from IWMS_UserTypes).
+     * 5 = Ticketing, 6 = OIC, 7 = OIC2 (IDs from IWMS_UserTypes).
      */
     private const AGENT_LINKED_TYPES = [
         5 => ['category' => 'Agent',    'label' => 'Agent'],
@@ -36,13 +39,18 @@ class UserAccountController extends Controller
 
         $users = $this->data->getUserAccounts($q, $type)->withQueryString();
 
-        // attach agent_group_id to each row, whatever columns DataService selected
-        $agentMap = DB::table('users')
+        // attach agent_group_id and is_active to each row, whatever columns DataService selected
+        $extra = DB::table('users')
             ->whereIn('id', $users->pluck('id'))
-            ->pluck('agent_group_id', 'id');
+            ->get(['id', 'agent_group_id', 'is_active'])
+            ->keyBy('id');
 
-        $users->getCollection()->transform(function ($u) use ($agentMap) {
-            $u->agent_group_id = $agentMap[$u->id] ?? null;
+        $users->getCollection()->transform(function ($u) use ($extra) {
+            $u->agent_group_id = $extra[$u->id]->agent_group_id ?? null;
+            // administrators are always active, whatever the column says
+            $u->is_active = (int) $u->usertype_id === self::ADMIN_TYPE_ID
+                ? true
+                : (bool) ($extra[$u->id]->is_active ?? true);
             return $u;
         });
 
@@ -77,7 +85,7 @@ class UserAccountController extends Controller
             return back()->withInput()->with('error', 'The email could not be sent, so the account was not created. Check the mail settings and try again.');
         }
 
-        // link the account to its agent / terminal
+        // link the account to its agent / terminal (new accounts start active: the column defaults to 1)
         $user->forceFill(['agent_group_id' => $agentId])->save();
 
         Audit::log('created',
@@ -97,7 +105,7 @@ class UserAccountController extends Controller
         $before = $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id']));
 
         $this->data->updateUserAccount($user, $core);
-        $user->forceFill(['agent_group_id' => $agentId])->save();
+        $user->forceFill(['agent_group_id' => $agentId])->save();   // is_active is never changed here, only by toggleStatus()
 
         $after = $this->snapshot($user->only(['name', 'email', 'usertype_id', 'agent_group_id']));
 
@@ -117,6 +125,28 @@ class UserAccountController extends Controller
         }
 
         return back()->with('success', "{$user->name} was updated.");
+    }
+
+    /** Activate / deactivate an account. Administrators and your own account can never be deactivated. */
+    public function toggleStatus(Request $request, User $user): RedirectResponse
+    {
+        if ((int) $user->usertype_id === self::ADMIN_TYPE_ID) {
+            return back()->with('error', 'Administrator accounts are always active.');
+        }
+        if ($user->id === $request->user()->id) {
+            return back()->with('error', 'You cannot deactivate your own account.');
+        }
+
+        $new = ! (bool) $user->is_active;
+        $user->forceFill(['is_active' => $new])->save();
+
+        Audit::log('updated',
+            ($new ? 'Activated' : 'Deactivated') . " user account {$user->name} <{$user->email}>.",
+            $user, ['status' => $new ? 'Inactive' : 'Active'], ['status' => $new ? 'Active' : 'Inactive']);
+
+        return back()->with('success', $new
+            ? "{$user->name} is now active."
+            : "{$user->name} was deactivated and will be signed out on their next request.");
     }
 
     public function resetPassword(User $user): RedirectResponse
@@ -239,7 +269,7 @@ class UserAccountController extends Controller
                                   ->ignore($ignoreId)],
             'usertype_id' => ['required', 'integer', Rule::exists('IWMS_UserTypes', 'ID')],
 
-            // required for Ticketing (Agent) and OIC (Terminal), and must be of the matching category
+            // required for Ticketing (Agent) and OIC / OIC2 (Terminal), and must be of the matching category
             'agent_group_id' => $category
                 ? ['required', 'integer', Rule::exists('AgentGroup', 'ID')->where('category', $category)]
                 : ['nullable'],

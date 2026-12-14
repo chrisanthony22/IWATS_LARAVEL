@@ -6,6 +6,8 @@
 
     // id => name lookup for the Agent / Terminal column
     $agentNames = collect($agentGroups)->pluck('items')->flatten(1)->pluck('name', 'id');
+
+    $canEditUsers = \App\Services\Access::can(auth()->user(), 'users', 'edit');
 @endphp
 
 <x-app-layout>
@@ -14,6 +16,16 @@
             {{ __('User Accounts') }}
         </h2>
     </x-slot>
+
+    <style>
+        /* status switch (plain CSS, no Tailwind rebuild needed) */
+        .us-switch { position: relative; flex: none; width: 2.5rem; height: 1.35rem; border-radius: 9999px; background: #94a3b8; transition: background .15s; }
+        .us-switch.on { background: #16a34a; }
+        .us-switch span { position: absolute; top: .15rem; left: .15rem; width: 1.05rem; height: 1.05rem; border-radius: 9999px; background: #fff; transition: transform .15s; }
+        .us-switch.on span { transform: translateX(1.15rem); }
+        .us-switch:disabled { opacity: .55; cursor: not-allowed; }
+        .us-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    </style>
 
     <div class="py-6">
         <div class="max-w-7xl mx-auto grid gap-4 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
@@ -67,7 +79,7 @@
             {{-- Users table --}}
             <div class="{{ $glass }} overflow-hidden lg:col-span-12">
                 <div class="overflow-auto">
-                    <table class="w-full min-w-[56rem] text-left text-sm">
+                    <table class="w-full min-w-[60rem] text-left text-sm">
                         <thead class="bg-blue-950 text-white">
                             <tr>
                                 <th class="w-12 px-4 py-3 text-center font-bold">#</th>
@@ -75,6 +87,7 @@
                                 <th class="px-4 py-3 font-bold">Email</th>
                                 <th class="px-4 py-3 text-center font-bold">User Type</th>
                                 <th class="px-4 py-3 text-center font-bold">Agent / Terminal</th>
+                                <th class="px-4 py-3 text-center font-bold">Status</th>
                                 <th class="px-4 py-3 text-center font-bold">Created</th>
                                 <th class="px-4 py-3 text-center font-bold">Actions</th>
                             </tr>
@@ -84,12 +97,20 @@
                                 @php
                                     $agentId   = $u->agent_group_id ?? null;
                                     $agentName = $agentId ? ($agentNames[(int) $agentId] ?? '#' . $agentId) : null;
+                                    $isAdmin   = (int) $u->usertype_id === 1;            // Admin: always active
+                                    $active    = $isAdmin || (bool) $u->is_active;
+                                    $isSelf    = $u->id === auth()->id();
+                                    $locked    = $isAdmin || $isSelf || ! $canEditUsers;  // switch is disabled
+                                    $tip       = $isAdmin ? 'Administrators are always active'
+                                               : ($isSelf ? 'You cannot deactivate your own account'
+                                               : (! $canEditUsers ? 'You do not have permission to change this'
+                                               : ($active ? 'Click to deactivate' : 'Click to activate')));
                                 @endphp
                                 <tr class="border-b t-divider transition hover:bg-[color:var(--hover)]">
                                     <td class="t-muted px-4 py-2.5 text-center">{{ $users->firstItem() + $loop->index }}</td>
                                     <td class="whitespace-nowrap px-4 py-2.5 font-semibold">
                                         {{ $u->name }}
-                                        @if ($u->id === auth()->id()) <span class="t-muted text-xs font-normal">(you)</span> @endif
+                                        @if ($isSelf) <span class="t-muted text-xs font-normal">(you)</span> @endif
                                     </td>
                                     <td class="px-4 py-2.5">{{ $u->email }}</td>
                                     <td class="px-4 py-2.5 text-center">
@@ -106,6 +127,32 @@
                                             <span class="t-muted text-xs">-</span>
                                         @endif
                                     </td>
+
+                                    {{-- Status --}}
+                                    <td class="px-4 py-2.5">
+                                        <div class="flex items-center justify-center gap-2">
+                                            <button type="button" role="switch" aria-checked="{{ $active ? 'true' : 'false' }}"
+                                                    aria-label="{{ $active ? 'Active' : 'Inactive' }}: {{ $u->name }}"
+                                                    title="{{ $tip }}"
+                                                    class="us-switch {{ $active ? 'on' : '' }}"
+                                                    @disabled($locked)
+                                                    @unless ($locked)
+                                                        onclick="openConfirm({
+                                                            title: @js($active ? 'Deactivate this user?' : 'Activate this user?'),
+                                                            text: @js($active
+                                                                ? $u->name . ' will be signed out and cannot log in until an administrator activates the account again.'
+                                                                : $u->name . ' will be able to log in again.'),
+                                                            action: @js(route('users.status', $u->id)),
+                                                            method: 'PATCH',
+                                                            button: @js($active ? 'Deactivate' : 'Activate'),
+                                                            danger: {{ $active ? 'true' : 'false' }} })"
+                                                    @endunless>
+                                                <span></span>
+                                            </button>
+                                            <span class="w-14 text-left text-xs font-semibold {{ $active ? '' : 't-muted' }}">{{ $active ? 'Active' : 'Inactive' }}</span>
+                                        </div>
+                                    </td>
+
                                     <td class="t-muted whitespace-nowrap px-4 py-2.5 text-center">{{ $u->created_at?->format('M d, Y') }}</td>
                                     <td class="px-4 py-2.5">
                                         <div class="flex items-center justify-center gap-1">
@@ -144,7 +191,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="t-muted p-6 text-center text-sm">
+                                    <td colspan="8" class="t-muted p-6 text-center text-sm">
                                         No users match these filters. Clear the search or add a new user.
                                     </td>
                                 </tr>
@@ -206,7 +253,7 @@
                     @error('usertype_id') <span class="mt-1 block text-xs font-semibold text-red-400">{{ $message }}</span> @enderror
                 </label>
 
-                {{-- Agent / Terminal: searchable, shown only for Ticketing (Agent) and OIC (Terminal) --}}
+                {{-- Agent / Terminal: searchable, shown only for Ticketing (Agent) and OIC / OIC2 (Terminal) --}}
                 <div id="agentWrap" class="hidden">
                     <label for="agentSearch" class="block t-muted text-[13px] font-medium">
                         <span id="agentLabel">Agent</span>
@@ -246,7 +293,7 @@
         </div>
     </div>
 
-    {{-- Confirm modal (delete / send new password) --}}
+    {{-- Confirm modal (delete / send new password / activate / deactivate) --}}
     <div id="confirmModal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4"
          role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
         <div class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeConfirm()"></div>

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AgentSalesController;
 use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleAccessController;
 use App\Http\Controllers\ProfileController;
@@ -20,6 +21,13 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    // Profile photo (private storage, served only to logged-in users)
+    Route::get('/avatar/{user}', [AvatarController::class, 'show'])
+        ->whereNumber('user')
+        ->name('avatar.show');
+    Route::post('/profile/avatar', [AvatarController::class, 'store'])->name('avatar.store');
+    Route::delete('/profile/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
 });
 
 // Protected Authenticated Routes
@@ -66,6 +74,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::delete('/{user}', [UserAccountController::class, 'destroy'])
             ->middleware('module:users,delete')
             ->name('destroy');
+
+        Route::patch('/{user}/status', [UserAccountController::class, 'toggleStatus'])
+            ->middleware('module:users,edit')
+            ->name('status');
     });
 
     // Module Access Management
@@ -142,6 +154,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/{id}/file/{name}', [WeeklyDepositController::class, 'file'])
             ->whereNumber('id')->name('file')->middleware('module:week-deposit,view');
 
+        // Accounting attachments (added for the "Mark as Closed" popup)
+        Route::get('/{id}/accounting-file/{name}', [WeeklyDepositController::class, 'accountingFile'])
+            ->whereNumber('id')->name('accounting-file')->middleware('module:week-deposit,view');
+
         // "Mark as Closed" (the controller also checks for Accounting / Treasury)
         Route::post('/{id}/close', [WeeklyDepositController::class, 'close'])
             ->whereNumber('id')->name('close')->middleware('module:week-deposit,edit');
@@ -149,14 +165,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Booking Upgrade
     Route::prefix('booking-upgrade')->name('booking-upgrade.')->group(function () {
-        // 1. Upgrade via Trip & ETD
+        // 1. Upgrade via Trip
         Route::prefix('trip')->name('trip.')->group(function () {
             Route::get('/', [TripUpgradeController::class, 'index'])
                 ->middleware('module:upgrade-trip,view')
                 ->name('index');
 
-            Route::post('/{ticket}', [TripUpgradeController::class, 'store'])
-                ->whereNumber('ticket')
+            Route::get('/departures', [TripUpgradeController::class, 'departures'])
+                ->middleware('module:upgrade-trip,view')
+                ->name('departures');
+
+            Route::post('/', [TripUpgradeController::class, 'store'])
                 ->middleware('module:upgrade-trip,create')
                 ->name('store');
         });
