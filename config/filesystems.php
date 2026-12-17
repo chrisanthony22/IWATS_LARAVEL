@@ -74,6 +74,13 @@ return [
             'throw'  => false,
         ],
 
+        'booking_files' => [
+            'driver' => 'local',
+            'root'   => storage_path('app/private/booking-files'),
+            'serve'  => false,      // no public route for this disk
+            'throw'  => false,
+        ],
+
     ],
 
     /*

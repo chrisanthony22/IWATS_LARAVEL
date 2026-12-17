@@ -8,6 +8,7 @@
         body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
                font-family:system-ui,sans-serif; background:#f3f6f9; color:#1f2937; text-align:center; padding:24px; box-sizing:border-box; }
         button { margin-top:16px; padding:10px 20px; border:0; border-radius:8px; background:#0091d5; color:#fff; font-size:15px; cursor:pointer; }
+        button:disabled { opacity:.6; cursor:wait; }
 
         /* CSS-only "no signal" illustration */
         .signal { position:relative; width:120px; height:100px; margin:0 auto 16px; animation:float 3s ease-in-out infinite; }
@@ -56,7 +57,7 @@
 </head>
 <body>
     <div>
-        <div id="no-net" class="signal" role="img" aria-label="No connection">
+        <div id="no-net" class="signal" role="img" aria-label="No connection" hidden>
             <span class="arc arc3"></span>
             <span class="arc arc2"></span>
             <span class="arc arc1"></span>
@@ -83,10 +84,12 @@
     <script>
         // A small public file, used only to tell "no internet" apart from "server down"
         const INTERNET_CHECK = 'https://www.gstatic.com/generate_204';
-        const TIMEOUT_MS = 5000;
+        const TIMEOUT_MS = 12000;                 // patient: the app can be slow, that is not "down"
         // Small static file used to ask "is the server up?" (no PHP, database or login involved)
         const SERVER_CHECK = '/offline.html';
+        const FAILS_BEFORE_ERROR = 3;             // consecutive failed rounds before a problem is reported
         let lastError = '';
+        let failures = 0;
 
         const STATES = {
             network: ['No connection', 'Your internet is off or too slow. Check your connection and try again.'],
@@ -126,18 +129,33 @@
                 show('network');
                 return false;
             }
+
             // HEAD requests skip the service worker, so this really asks the server
             const server = await probe(SERVER_CHECK, { method: 'HEAD' });
             if (server && server.status < 500) {
+                failures = 0;
                 // if this page was opened directly, go to the app instead of reloading itself
                 if (location.pathname.endsWith('/offline.html')) location.replace('/');
                 else location.reload();
                 return true;
             }
+
+            failures++;
             document.getElementById('detail').textContent =
-                'Last check: ' + (server ? 'server error ' + server.status : lastError);
+                'Last check: ' + (server ? 'server error ' + server.status : lastError) + ' (attempt ' + failures + ')';
+
+            // one or two failures can be a slow moment: stay neutral and try again soon
+            if (failures < FAILS_BEFORE_ERROR) {
+                document.getElementById('no-net').hidden = true;
+                document.getElementById('no-server').hidden = true;
+                document.getElementById('title').textContent = 'Reconnecting…';
+                document.getElementById('message').textContent = 'The server is slow to answer. Trying again.';
+                return false;
+            }
+
+            // only now decide which problem it is
             const internet = await probe(INTERNET_CHECK, { mode: 'no-cors' });
-            show(internet && navigator.onLine ? 'server' : 'network');
+            show(navigator.onLine && (internet || server) ? 'server' : 'network');
             return false;
         }
 
@@ -147,6 +165,7 @@
         retry.addEventListener('click', async () => {
             loader.hidden = false;
             retry.disabled = true;
+            failures = 0;                         // a manual retry starts the count again
             // show the spinner for at least 1 second so it doesn't just flash
             const [reloading] = await Promise.all([check(), new Promise((r) => setTimeout(r, 1000))]);
             if (!reloading) {
@@ -157,7 +176,7 @@
 
         window.addEventListener('offline', () => show('network'));
         window.addEventListener('online', check);
-        setInterval(check, 10000);
+        setInterval(check, 5000);
         check();
     </script>
 </body>

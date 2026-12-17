@@ -3,6 +3,7 @@
 use App\Http\Controllers\AgentSalesController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AvatarController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ModuleAccessController;
 use App\Http\Controllers\ProfileController;
@@ -163,6 +164,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // "Mark as Closed" (the controller also checks for Accounting / Treasury)
         Route::post('/{id}/close', [WeeklyDepositController::class, 'close'])
             ->whereNumber('id')->name('close')->middleware('module:week-deposit,edit');
+    });
+
+    // Booking (passengers, vehicle, one way / round trip)
+    Route::prefix('booking')->name('booking.')->group(function () {
+        Route::get('/', [BookingController::class, 'index'])->middleware('module:booking,view')->name('index');
+        Route::get('/departures', [BookingController::class, 'departures'])->middleware('module:booking,view')->name('departures');
+        Route::get('/passenger-types', [BookingController::class, 'types'])->middleware('module:booking,view')->name('types');
+        Route::get('/models', [BookingController::class, 'models'])->middleware('module:booking,view')->name('models');
+        Route::get('/vehicle-info', [BookingController::class, 'vehicle'])->middleware('module:booking,view')->name('vehicle');
+        Route::get('/file/{name}', [BookingController::class, 'file'])->middleware('module:booking,view')->name('file');
+
+        Route::post('/quote', [BookingController::class, 'quote'])->middleware('module:booking,create')->name('quote');
+        Route::post('/', [BookingController::class, 'store'])->middleware('module:booking,create')->name('store');
     });
 
     // Booking Upgrade

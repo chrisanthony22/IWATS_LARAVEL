@@ -1,6 +1,5 @@
-const VERSION = 'iwats-v1.2';
+const VERSION = 'iwats-v1.3';                 // bumped so browsers install the new worker
 const OFFLINE_URL = '/offline.html';
-const NAVIGATION_TIMEOUT_MS = 10000; // how long to wait before giving up on a page
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -19,17 +18,16 @@ self.addEventListener('activate', (event) => {
     );
 });
 
+// No timeout of our own: a slow page is not an offline page.
+// The offline screen only appears when the request really fails (no network / server unreachable)
+// or the gateway says the app is down (502 / 503).
 async function loadPage(req) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
     try {
-        const res = await fetch(req, { signal: controller.signal });
-        if ([502, 503, 504].includes(res.status)) return (await caches.match(OFFLINE_URL)) || res;
-        return res;
+        const res = await fetch(req);
+        if ([502, 503].includes(res.status)) return (await caches.match(OFFLINE_URL)) || res;
+        return res;                           // 504 and everything else is shown as the server sent it
     } catch (e) {
         return (await caches.match(OFFLINE_URL)) || Response.error();
-    } finally {
-        clearTimeout(timer);
     }
 }
 
