@@ -74,7 +74,7 @@
 
                 {{-- ===== 1. trip search ===== --}}
                 <div class="{{ $glass }} p-5">
-                    <p class="bk-sec">1. Trip</p>
+                    <p class="bk-sec">1. Trip Joy Magdato</p>
 
                     <div class="flex flex-wrap items-center gap-5 text-sm font-semibold">
                         <label class="inline-flex items-center gap-2"><input type="radio" value="one" x-model="tripType" @change="resetLegs()"> One way</label>

@@ -14,6 +14,7 @@ use App\Http\Controllers\TripUpgradeController;
 use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WeeklyDepositController;
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\DeveloperMaintenanceController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -205,6 +206,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/', [QrnoUpgradeController::class, 'store'])
                 ->middleware('module:upgrade-qrno,create')
                 ->name('store');
+        });
+    });
+
+    // Developer's Maintenance (restricted in the controller to config('iwats.developer_type_ids'), default admin only)
+    Route::prefix('developer-maintenance')->name('developer.')->group(function () {
+        // 1. Import Trip Sales (Excel -> OICTripSales)
+        Route::prefix('trip-sales')->name('trip-sales.')->group(function () {
+            Route::get('/', [DeveloperMaintenanceController::class, 'index'])->name('index');
+            Route::post('/upload', [DeveloperMaintenanceController::class, 'upload'])->name('upload');
+            Route::post('/save', [DeveloperMaintenanceController::class, 'save'])->name('save');
+            Route::post('/cancel', [DeveloperMaintenanceController::class, 'cancel'])->name('cancel');
         });
     });
 
