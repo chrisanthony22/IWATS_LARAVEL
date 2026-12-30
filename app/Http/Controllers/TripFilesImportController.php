@@ -16,7 +16,8 @@ use Throwable;
  * Developer's Maintenance > Import Trip Sales Files
  *
  * 1. Upload the Excel list of files (Id, FileName, MimeType, FileSize, CreatedOn, TripSalesID).
- * 2. Provide the real files: upload a .zip here, and/or copy them into the "drop" folder on the server.
+ * 2. Provide the real files: copy the .zip files (or loose files / folders) into the "drop" folder on the server;
+ *    every .zip found there is extracted when you press "Upload and preview". A single .zip can still be uploaded here.
  * 3. Review, then "Save to DB": every file found is copied into the trip-sales folder under a new
  *    stored name and a row is added to dbo.OICTripSalesFiles.
  *
@@ -77,7 +78,8 @@ class TripFilesImportController extends Controller
             'zip.extensions'  => 'The files must be uploaded as a .zip.',
         ]);
 
-        @set_time_limit(900);
+        @set_time_limit(1800);
+        @ini_set('memory_limit', '512M');
 
         try {
             $parsed = TripFilesParser::parse($request->file('file')->getRealPath());
@@ -94,13 +96,35 @@ class TripFilesImportController extends Controller
         $token = bin2hex(random_bytes(16));
         File::ensureDirectoryExists($this->uploadsDir($token));
 
-        $zipInfo = null;
+        // 1) optional single zip uploaded through the page  -> uploads/{token}/_upload
+        $zipInfo = ['files' => 0, 'skipped' => 0, 'zips' => 0, 'failed' => []];
         if ($request->hasFile('zip')) {
             try {
-                $zipInfo = $this->extractZip($request->file('zip')->getRealPath(), $this->uploadsDir($token));
+                $one = $this->extractZip($request->file('zip')->getRealPath(), $this->uploadsDir($token) . DIRECTORY_SEPARATOR . '_upload');
+                $zipInfo['files']   += $one['files'];
+                $zipInfo['skipped'] += $one['skipped'];
+                $zipInfo['zips']++;
             } catch (Throwable $e) {
                 File::deleteDirectory($this->uploadsDir($token));
                 return back()->withErrors(['zip' => 'Could not read the zip file: ' . $e->getMessage()]);
+            }
+        }
+
+        // 2) every .zip already sitting in the server drop folder -> uploads/{token}/zips/{n}
+        //    (each zip gets its own folder, so equal file names in different zips never overwrite each other)
+        $n = 0;
+        foreach (glob($this->dropDir() . DIRECTORY_SEPARATOR . '*') ?: [] as $zf) {
+            if (! is_file($zf) || strtolower(pathinfo($zf, PATHINFO_EXTENSION)) !== 'zip') {
+                continue;
+            }
+            $n++;
+            try {
+                $one = $this->extractZip($zf, $this->uploadsDir($token) . DIRECTORY_SEPARATOR . 'zips' . DIRECTORY_SEPARATOR . str_pad((string) $n, 4, '0', STR_PAD_LEFT));
+                $zipInfo['files']   += $one['files'];
+                $zipInfo['skipped'] += $one['skipped'];
+                $zipInfo['zips']++;
+            } catch (Throwable $e) {
+                $zipInfo['failed'][] = basename($zf) . ' (' . $e->getMessage() . ')';
             }
         }
 
@@ -216,7 +240,13 @@ class TripFilesImportController extends Controller
      */
     private function plan(array $rows, string $token): array
     {
-        $inv = new TripFilesInventory([$this->uploadsDir($token), $this->dropDir()]);
+        $up    = $this->uploadsDir($token);
+        $roots = array_merge(
+            [$up . DIRECTORY_SEPARATOR . '_upload'],
+            glob($up . DIRECTORY_SEPARATOR . 'zips' . DIRECTORY_SEPARATOR . '*', GLOB_ONLYDIR) ?: [],
+            [$this->dropDir()]
+        );
+        $inv = new TripFilesInventory($roots);
 
         // trips that exist
         $trips = [];
