@@ -71,6 +71,7 @@
             'active'     => ['developer.*'],
             'items'      => [
                 ['label' => 'Import Trip Sales', 'route' => 'developer.trip-sales.index', 'module' => null, 'active' => ['developer.trip-sales.*']],
+                ['label' => 'Import Trip Sales Files', 'route' => 'developer.trip-files.index', 'module' => null, 'active' => ['developer.trip-files.*']],
             ],
         ],
     ];
@@ -162,7 +163,7 @@
                      class="sb-sub mt-1 space-y-0.5 ps-9">
                     @foreach ($g['items'] as $i)
                         @php $isActive = $i['active'] && request()->routeIs(...$i['active']); @endphp
-                        <a href="{{ $i['route'] ? route($i['route']) : '#' }}"
+                        <a href="{{ $i['route'] && Route::has($i['route']) ? route($i['route']) : '#' }}"
                            class="t-side-sub {{ $isActive ? 'active' : '' }}">
                             {{ __($i['label']) }}
                         </a>
@@ -176,7 +177,7 @@
                     <div class="px-4 py-2 text-xs font-bold uppercase tracking-wide t-muted">{{ __($g['label']) }}</div>
                     @foreach ($g['items'] as $i)
                         @php $isActive = $i['active'] && request()->routeIs(...$i['active']); @endphp
-                        <a href="{{ $i['route'] ? route($i['route']) : '#' }}"
+                        <a href="{{ $i['route'] && Route::has($i['route']) ? route($i['route']) : '#' }}"
                            class="block px-4 py-2 text-sm font-semibold transition hover:bg-[color:var(--hover)]
                                   {{ $isActive ? 't-text' : 't-muted' }}">
                             {{ __($i['label']) }}

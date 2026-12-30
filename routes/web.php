@@ -15,6 +15,7 @@ use App\Http\Controllers\UserAccountController;
 use App\Http\Controllers\WeeklyDepositController;
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\DeveloperMaintenanceController;
+use App\Http\Controllers\TripFilesImportController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => redirect()->route('login'));
@@ -36,7 +37,7 @@ Route::middleware(['auth'])->group(function () {
 // Protected Authenticated Routes
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/about', [AboutController::class, 'index'])->name('about');
-    
+
     // Main Dashboard (Keep without module middleware so users can log in safely)
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/cancelled', [DashboardController::class, 'cancelledTrips'])->name('dashboard.cancelled');
@@ -217,6 +218,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::post('/upload', [DeveloperMaintenanceController::class, 'upload'])->name('upload');
             Route::post('/save', [DeveloperMaintenanceController::class, 'save'])->name('save');
             Route::post('/cancel', [DeveloperMaintenanceController::class, 'cancel'])->name('cancel');
+        });
+
+        // 2. Import Trip Sales Files (Excel list + files -> OICTripSalesFiles)
+        Route::prefix('trip-files')->name('trip-files.')->group(function () {
+            Route::get('/', [TripFilesImportController::class, 'index'])->name('index');
+            Route::post('/upload', [TripFilesImportController::class, 'upload'])->name('upload');
+            Route::post('/save', [TripFilesImportController::class, 'save'])->name('save');
+            Route::post('/cancel', [TripFilesImportController::class, 'cancel'])->name('cancel');
         });
     });
 

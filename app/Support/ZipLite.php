@@ -91,6 +91,12 @@ class ZipLite
         };
     }
 
+    /** @return array<int,string> every entry name in the archive (folders end with "/") */
+    public function names(): array
+    {
+        return array_keys($this->entries);
+    }
+
     public function close(): void
     {
         if ($this->fh) {
